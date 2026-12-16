@@ -16,12 +16,15 @@
 
     vehicle: {
       client: 'Transportes Vikar S.A.',
-      plate: 'AA-123-BB',
+      plate: '',
       model: 'Volvo FH 540',
       technician: 'Ing. Calibración',
       date: new Date().toISOString().split('T')[0]
     },
 
+    wizardStep: 1,
+    customFileName: '',
+    customFileNameEdited: false,
     isDualTank: false,
     activeTank: 1, // 1 = Estanque 1, 2 = Estanque 2
 
@@ -32,6 +35,21 @@
       height: 580,
       thickness: 0.0,
       dimType: 'internal', // interna directa
+
+      // Datos del sensor asignado a este estanque
+      sensorSn: '',
+      freqEmpty: 15000,
+      freqFull: 10000,
+      cutHeightMm: null,
+
+      // Triangulación inicial (altura antes de retirar + litros retirados)
+      triangulation: {
+        enabled: false,
+        preDrainHeightMm: null,
+        drainedLiters: null,
+        theoVolAtHeight: null,
+        factor: 1.0
+      },
 
       // Radios transversales (W x H)
       r_inf_li: 200,
@@ -102,6 +120,21 @@
       height: 580,
       thickness: 0.0,
       dimType: 'internal',
+
+      // Datos del sensor 2
+      sensorSn: '',
+      freqEmpty: 15000,
+      freqFull: 10000,
+      cutHeightMm: null,
+
+      // Triangulación inicial sensor 2
+      triangulation: {
+        enabled: false,
+        preDrainHeightMm: null,
+        drainedLiters: null,
+        theoVolAtHeight: null,
+        factor: 1.0
+      },
 
       r_inf_li: 200,
       r_inf_ld: 200,
@@ -470,24 +503,65 @@
       maxH = Math.max(eff.H, H2);
     }
 
-    const H = Math.round(maxH);
-    const cumVol = new Float64Array(H + 1);
+    const tankH = Math.round(maxH);
+    const cumVol = new Float64Array(tankH + 1);
     cumVol[0] = 0;
 
-    for (let z = 1; z <= H; z++) {
+    for (let z = 1; z <= tankH; z++) {
       const midZ = z - 0.5;
       const area = getAreaAtZ(midZ, eff, tCfg);
       cumVol[z] = cumVol[z - 1] + (area / 1000000); // mm³ -> Litros
     }
 
-    const totalVolume = Number(cumVol[H].toFixed(1));
-    const calibrationRows = buildCalibrationRowsForTank(cumVol, H, totalVolume, state.tableMode || 95, tCfg);
+    // Altura efectiva del sensor cortado (si el técnico ingresó el corte de la varilla)
+    const cutRaw = Number(tCfg && tCfg.cutHeightMm) || 0;
+    const cutH = (cutRaw > 0) ? Math.max(10, Math.round(cutRaw)) : tankH;
+    const sampleMaxH = Math.min(tankH, cutH);
 
+    // Triangulación inicial (altura en mm antes de retirar combustible + litros retirados)
+    let triFactor = 1.0;
+    const tri = tCfg && tCfg.triangulation;
+    if (tri && tri.enabled && Number(tri.preDrainHeightMm) > 0 && Number(tri.drainedLiters) > 0) {
+      const preH = Math.min(tankH, Number(tri.preDrainHeightMm));
+      const theoAtPre = getRawVolumeAtHeight(preH, cumVol, tankH);
+      if (theoAtPre > 0) {
+        triFactor = Number(tri.drainedLiters) / theoAtPre;
+        tri.theoVolAtHeight = Number(theoAtPre.toFixed(2));
+        tri.factor = triFactor;
+      }
+    }
+
+    const theoVolumeAtCut = Number(getRawVolumeAtHeight(sampleMaxH, cumVol, tankH).toFixed(1));
+    const baseVolumeAtCut = Number((getRawVolumeAtHeight(sampleMaxH, cumVol, tankH) * triFactor).toFixed(1));
+
+    // Recalibración posterior (si después de llenar en surtidor no coincide)
     const isFieldCorr = Boolean(tCfg && tCfg.fieldCorrection && tCfg.fieldCorrection.enabled);
-    const finalH = isFieldCorr ? (Number(tCfg.fieldCorrection.correctedMaxLevel) || H) : H;
-    const finalVol = isFieldCorr ? (Number(tCfg.fieldCorrection.correctedMaxVol) || Number((totalVolume * (Number(tCfg.fieldCorrection.factorVol) || 1.0)).toFixed(1))) : totalVolume;
+    const fieldFactorVol = isFieldCorr ? (Number(tCfg.fieldCorrection.factorVol) || 1.0) : 1.0;
+    const finalFactorVol = triFactor * fieldFactorVol;
+    const finalH = isFieldCorr ? (Number(tCfg.fieldCorrection.correctedMaxLevel) || cutH) : cutH;
+    const finalVol = isFieldCorr
+      ? (Number(tCfg.fieldCorrection.correctedMaxVol) || Number((getRawVolumeAtHeight(sampleMaxH, cumVol, tankH) * finalFactorVol).toFixed(1)))
+      : baseVolumeAtCut;
 
-    return { eff, H: finalH, theoH: H, cumVol, totalVolume: finalVol, theoTotalVolume: totalVolume, calibrationRows };
+    const calibrationRows = buildCalibrationRowsForTank(cumVol, tankH, finalVol, state.tableMode || 95, tCfg, {
+      cutH,
+      finalH,
+      finalFactorVol
+    });
+
+    return {
+      eff,
+      H: finalH,
+      cutH,
+      theoH: tankH,
+      cumVol,
+      triFactor,
+      finalFactorVol,
+      totalVolume: finalVol,
+      baseVolume: baseVolumeAtCut,
+      theoTotalVolume: theoVolumeAtCut,
+      calibrationRows
+    };
   }
 
   function computeStrappingTable() {
@@ -523,23 +597,18 @@
   function getVolumeAtHeight(h, cum = state.calcCache.cumVol, H = state.calcCache.effH) {
     if (!cum || H <= 0) return 0;
 
-    const tCfg = getActiveTank();
-    const isFieldCorr = Boolean(tCfg && tCfg.fieldCorrection && tCfg.fieldCorrection.enabled);
-    if (isFieldCorr) {
-      const corrH = Number(tCfg.fieldCorrection.correctedMaxLevel) || H;
-      const factorVol = Number(tCfg.fieldCorrection.factorVol) || 1.0;
-      const theoH = (state.calcCache.tank1 && state.calcCache.tank1.theoH) ? ((state.isDualTank && state.activeTank === 2 && state.calcCache.tank2) ? state.calcCache.tank2.theoH : state.calcCache.tank1.theoH) : corrH;
-      const frac = corrH > 0 ? Math.max(0, Math.min(1, h / corrH)) : 0;
-      const clampedTheo = frac * theoH;
-      const low = Math.floor(clampedTheo);
-      const high = Math.min(theoH, Math.ceil(clampedTheo));
-      let rawVol = 0;
-      if (low === high) rawVol = cum[low] || 0;
-      else {
-        const f = clampedTheo - low;
-        rawVol = (cum[low] || 0) + f * ((cum[high] || 0) - (cum[low] || 0));
-      }
-      return rawVol * factorVol;
+    const activeCalc = (state.isDualTank && state.activeTank === 2 && state.calcCache.tank2)
+      ? state.calcCache.tank2
+      : state.calcCache.tank1;
+
+    if (activeCalc && cum === activeCalc.cumVol) {
+      const finalH = activeCalc.H || H;
+      const cutH = activeCalc.cutH || finalH;
+      const tankH = activeCalc.theoH || finalH;
+      const factor = activeCalc.finalFactorVol != null ? activeCalc.finalFactorVol : 1.0;
+      const frac = finalH > 0 ? Math.max(0, Math.min(1, h / finalH)) : 0;
+      const sampleH = Math.min(tankH, frac * cutH);
+      return getRawVolumeAtHeight(sampleH, cum, tankH) * factor;
     }
 
     const clamped = Math.max(0, Math.min(H, h));
@@ -551,25 +620,25 @@
     return cum[low] + frac * (cum[high] - cum[low]);
   }
 
-  function buildCalibrationRowsForTank(cumVol, H, totalVolume, targetCount = state.tableMode || 95, tCfg = null) {
+  function buildCalibrationRowsForTank(cumVol, tankH, totalVolume, targetCount = state.tableMode || 95, tCfg = null, opts = null) {
     const dataMin = Number(state.sensor.dataMin != null ? state.sensor.dataMin : 0);
     const dataMax = Number(state.sensor.dataMax != null ? state.sensor.dataMax : 5000);
-    const freqEmpty = Number(state.sensor.freqEmpty != null ? state.sensor.freqEmpty : 15000);
-    const freqFull = Number(state.sensor.freqFull != null ? state.sensor.freqFull : 10000);
+    const freqEmpty = (tCfg && tCfg.freqEmpty != null) ? Number(tCfg.freqEmpty) : Number(state.sensor.freqEmpty != null ? state.sensor.freqEmpty : 15000);
+    const freqFull = (tCfg && tCfg.freqFull != null) ? Number(tCfg.freqFull) : Number(state.sensor.freqFull != null ? state.sensor.freqFull : 10000);
 
-    const isFieldCorr = Boolean(tCfg && tCfg.fieldCorrection && tCfg.fieldCorrection.enabled);
-    const corrH = isFieldCorr ? (Number(tCfg.fieldCorrection.correctedMaxLevel) || H) : H;
-    const factorVol = isFieldCorr ? (Number(tCfg.fieldCorrection.factorVol) || 1.0) : 1.0;
-    const V_total = isFieldCorr ? Number((totalVolume * factorVol).toFixed(1)) : totalVolume;
+    const cutH = (opts && opts.cutH) ? opts.cutH : tankH;
+    const finalH = (opts && opts.finalH) ? opts.finalH : tankH;
+    const finalFactorVol = (opts && opts.finalFactorVol != null) ? opts.finalFactorVol : 1.0;
+    const V_total = totalVolume;
     const rows = [];
 
     // EXACTAMENTE 95 PUNTOS DE AFORO (Puntos 1 al 95)
     for (let i = 0; i < 95; i++) {
       const frac = i / 94; // 0 en vacío, 1.0 en lleno
-      const estLevel = isFieldCorr ? Math.round(frac * corrH) : Math.round(frac * H);
-      const theoLevel = Math.round(frac * H);
-      const rawVol = getRawVolumeAtHeight(theoLevel, cumVol, H);
-      const estVol = isFieldCorr ? (i === 94 ? V_total : Number((rawVol * factorVol).toFixed(1))) : Number(rawVol.toFixed(1));
+      const estLevel = Math.round(frac * finalH);
+      const sampleH = Math.min(tankH, frac * cutH);
+      const rawVol = getRawVolumeAtHeight(sampleH, cumVol, tankH);
+      const estVol = (i === 94) ? V_total : Number((rawVol * finalFactorVol).toFixed(1));
       const estData = Math.round(dataMin + frac * (dataMax - dataMin));
 
       // Curva capacitiva real: 1/f = 1/f_empty + frac * (1/f_full - 1/f_empty)
@@ -1998,6 +2067,48 @@
   // 4. EXPORTACIÓN EXCEL (.XLSX) Y CSV (95 PUNTOS POR FRECUENCIA HZ)
   // ==========================================================================
 
+  function sanitizeFileToken(str) {
+    return String(str || '')
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9-]+/g, '_')
+      .replace(/^_+|_+$/g, '');
+  }
+
+  function buildExportBaseName(mode = 'single') {
+    const plate = sanitizeFileToken(state.vehicle.plate) || 'CAMION';
+    const totalPoints = (state.calcCache.calibrationRows && state.calcCache.calibrationRows.length) || 95;
+
+    if (mode === 'both') {
+      const sn1 = sanitizeFileToken(state.tank.sensorSn);
+      const sn2 = sanitizeFileToken(state.tank2.sensorSn);
+      const snPart = [
+        sn1 ? `SN1-${sn1}` : 'S1',
+        sn2 ? `SN2-${sn2}` : 'S2'
+      ].join('_');
+      return `${plate}_${snPart}_DobleEstanque_${totalPoints}pts`;
+    }
+
+    const activeCfg = getActiveTank();
+    const sn = sanitizeFileToken(activeCfg && activeCfg.sensorSn);
+    const vol = state.calcCache.totalVolume || 0;
+    const sensorTag = state.isDualTank
+      ? `Sensor${state.activeTank}${sn ? `_SN${sn}` : ''}`
+      : (sn ? `SN${sn}` : 'Sensor1');
+    return `${plate}_${sensorTag}_${totalPoints}pts_${vol}L`;
+  }
+
+  function buildExportFileName(mode = 'single', ext = 'xlsx') {
+    if (mode === 'single' && state.customFileNameEdited && state.customFileName) {
+      const cleaned = state.customFileName
+        .replace(/\.(xlsx|csv)$/i, '')
+        .replace(/[\\/:*?"<>|]+/g, '_')
+        .trim();
+      if (cleaned) return `${cleaned}.${ext}`;
+    }
+    return `${buildExportBaseName(mode)}.${ext}`;
+  }
+
   async function exportAoooGExcel() {
     if (!window.ExcelJS) {
       showToast('Error: Librería ExcelJS no cargada.');
@@ -2007,92 +2118,43 @@
     try {
       const wb = new ExcelJS.Workbook();
       wb.creator = 'Vikar Calibración AoooG';
-      const sheetName = state.isDualTank ? `Sensor_${state.activeTank}` : 'calibration';
+      const sheetName = state.isDualTank ? `Sensor_${state.activeTank}` : 'Calibration';
       const ws = wb.addWorksheet(sheetName);
 
+      // Formato oficial limpio que recepciona el sensor: SOLO 3 columnas (Data, Level, Volume)
       ws.columns = [
-        { header: 'Data', key: 'data', width: 14 },
-        { header: 'Level', key: 'level', width: 14 },
-        { header: 'Volume', key: 'volume', width: 14 },
-        { header: 'Freq_Hz', key: 'freq', width: 14 },
-        { header: 'Pct', key: 'pct', width: 12 }
+        { header: 'Data', key: 'data', width: 12 },
+        { header: 'Level', key: 'level', width: 12 },
+        { header: 'Volume', key: 'volume', width: 12 }
       ];
 
       const headerRow = ws.getRow(1);
       headerRow.font = { name: 'Calibri', size: 11, bold: true };
       headerRow.alignment = { horizontal: 'left', vertical: 'middle' };
+      for (let c = 1; c <= 3; c++) {
+        headerRow.getCell(c).numFmt = '@';
+      }
 
       const rows = state.calcCache.calibrationRows;
-      const totalPoints = rows.length;
-      const maxRow = totalPoints + 1;
 
       rows.forEach((r, idx) => {
         const excelRowNum = idx + 2;
         const row = ws.getRow(excelRowNum);
 
-        if (state.isImported) {
-          row.getCell(1).value = r.dataVal;
-          row.getCell(2).value = r.levelVal;
-          row.getCell(3).value = r.volumeVal;
-          row.getCell(4).value = r.freqVal || 0;
-          row.getCell(5).value = r.pct != null ? (r.pct / 100) : 0;
-          row.getCell(1).numFmt = '#,##0';
-          row.getCell(2).numFmt = '#,##0';
-          row.getCell(3).numFmt = '#,##0.0';
-          row.getCell(4).numFmt = '#,##0';
-          row.getCell(5).numFmt = '0.0%';
-          row.font = { name: 'Calibri', size: 11, bold: false };
-          return;
-        }
+        // Valores fijos exactos sin fórmulas ni separadores de miles
+        row.getCell(1).value = Math.round(Number(r.dataVal) || 0);
+        row.getCell(2).value = Math.round(Number(r.levelVal) || 0);
+        row.getCell(3).value = Number((Number(r.volumeVal) || 0).toFixed(1));
 
-        if (totalPoints === 30) {
-          if (excelRowNum === 2) {
-            row.getCell(1).value = 0;
-            row.getCell(2).value = 0;
-          } else if (excelRowNum === 3) {
-            row.getCell(1).value = r.dataVal;
-            row.getCell(2).value = { formula: `ROUND((3-2)*$B$30/28, 0)`, result: r.levelVal };
-          } else if (excelRowNum === 30) {
-            row.getCell(1).value = r.dataVal;
-            row.getCell(2).value = state.calcCache.effH;
-          } else {
-            row.getCell(1).value = { formula: `ROUND($A$3 + (${excelRowNum}-3)*($A$30-$A$3)/27, 0)`, result: r.dataVal };
-            row.getCell(2).value = { formula: `ROUND((${excelRowNum}-2)*$B$30/28, 0)`, result: r.levelVal };
-          }
-        } else {
-          // Modo 95 Puntos (o cantidad personalizada)
-          if (idx === 0) {
-            row.getCell(1).value = r.dataVal;
-            row.getCell(2).value = 0;
-          } else if (idx === totalPoints - 1) {
-            row.getCell(1).value = r.dataVal;
-            row.getCell(2).value = state.calcCache.effH;
-          } else {
-            row.getCell(1).value = {
-              formula: `ROUND($A$2 + (${excelRowNum}-2)*($A$${maxRow}-$A$2)/${totalPoints - 1}, 0)`,
-              result: r.dataVal
-            };
-            row.getCell(2).value = {
-              formula: `ROUND((${excelRowNum}-2)*$B$${maxRow}/${totalPoints - 1}, 0)`,
-              result: r.levelVal
-            };
-          }
-        }
-        row.getCell(1).numFmt = '#,##0';
-        row.getCell(2).numFmt = '#,##0';
-        row.getCell(3).value = r.volumeVal;
-        row.getCell(3).numFmt = '#,##0.0';
-        row.getCell(4).value = r.freqVal || 0;
-        row.getCell(4).numFmt = '#,##0';
-        row.getCell(5).value = r.pct != null ? (r.pct / 100) : 0;
-        row.getCell(5).numFmt = '0.0%';
+        row.getCell(1).numFmt = '0';
+        row.getCell(2).numFmt = '0';
+        row.getCell(3).numFmt = '0.0';
         row.font = { name: 'Calibri', size: 11, bold: false };
       });
 
       const buffer = await wb.xlsx.writeBuffer();
       const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-      const sensorSuffix = state.isDualTank ? `_Sensor${state.activeTank}` : '';
-      const fileName = `calibracion_aooog_${state.vehicle.plate || 'tanque'}${sensorSuffix}_${totalPoints}pts_${state.calcCache.totalVolume}L.xlsx`;
+      const fileName = buildExportFileName('single', 'xlsx');
 
       const link = document.createElement('a');
       link.href = URL.createObjectURL(blob);
@@ -2100,7 +2162,7 @@
       link.click();
       URL.revokeObjectURL(link.href);
 
-      showToast(`Excel descargado con éxito (${ws.rowCount} filas: 1 encabezado + ${totalPoints} puntos).`);
+      showToast(`Excel descargado: ${fileName}`);
     } catch (err) {
       console.error(err);
       showToast('Error al generar el archivo Excel.');
@@ -2120,84 +2182,44 @@
       const t1Rows = (state.calcCache.tank1 && state.calcCache.tank1.calibrationRows) || [];
       const t2Rows = (state.calcCache.tank2 && state.calcCache.tank2.calibrationRows) || [];
 
-      function fillSheet(ws, rows, effH) {
+      function fillSheet(ws, rows) {
+        // Formato oficial limpio: SOLO 3 columnas (Data, Level, Volume)
         ws.columns = [
-          { header: 'Data', key: 'data', width: 14 },
-          { header: 'Level', key: 'level', width: 14 },
-          { header: 'Volume', key: 'volume', width: 14 },
-          { header: 'Freq_Hz', key: 'freq', width: 14 },
-          { header: 'Pct', key: 'pct', width: 12 }
+          { header: 'Data', key: 'data', width: 12 },
+          { header: 'Level', key: 'level', width: 12 },
+          { header: 'Volume', key: 'volume', width: 12 }
         ];
         const hRow = ws.getRow(1);
         hRow.font = { name: 'Calibri', size: 11, bold: true };
         hRow.alignment = { horizontal: 'left', vertical: 'middle' };
-
-        const totalPoints = rows.length;
-        const maxRow = totalPoints + 1;
+        for (let c = 1; c <= 3; c++) {
+          hRow.getCell(c).numFmt = '@';
+        }
 
         rows.forEach((r, idx) => {
           const excelRowNum = idx + 2;
           const row = ws.getRow(excelRowNum);
 
-          if (idx === 0) {
-            row.getCell(1).value = r.dataVal;
-            row.getCell(2).value = 0;
-          } else if (idx === totalPoints - 1) {
-            row.getCell(1).value = r.dataVal;
-            row.getCell(2).value = effH;
-          } else {
-            row.getCell(1).value = {
-              formula: `ROUND($A$2 + (${excelRowNum}-2)*($A$${maxRow}-$A$2)/${totalPoints - 1}, 0)`,
-              result: r.dataVal
-            };
-            row.getCell(2).value = {
-              formula: `ROUND((${excelRowNum}-2)*$B$${maxRow}/${totalPoints - 1}, 0)`,
-              result: r.levelVal
-            };
-          }
+          row.getCell(1).value = Math.round(Number(r.dataVal) || 0);
+          row.getCell(2).value = Math.round(Number(r.levelVal) || 0);
+          row.getCell(3).value = Number((Number(r.volumeVal) || 0).toFixed(1));
 
-          row.getCell(1).numFmt = '#,##0';
-          row.getCell(2).numFmt = '#,##0';
-          row.getCell(3).value = r.volumeVal;
-          row.getCell(3).numFmt = '#,##0.0';
-          row.getCell(4).value = r.freqVal || 0;
-          row.getCell(4).numFmt = '#,##0';
-          row.getCell(5).value = r.pct != null ? (r.pct / 100) : 0;
-          row.getCell(5).numFmt = '0.0%';
+          row.getCell(1).numFmt = '0';
+          row.getCell(2).numFmt = '0';
+          row.getCell(3).numFmt = '0.0';
           row.font = { name: 'Calibri', size: 11, bold: false };
         });
       }
 
-      const eff1H = state.calcCache.tank1 ? state.calcCache.tank1.H : state.calcCache.effH;
-      const eff2H = state.calcCache.tank2 ? state.calcCache.tank2.H : state.calcCache.effH;
-
       const ws1 = wb.addWorksheet('Sensor_1');
-      fillSheet(ws1, t1Rows, eff1H);
+      fillSheet(ws1, t1Rows);
 
       const ws2 = wb.addWorksheet('Sensor_2');
-      fillSheet(ws2, t2Rows, eff2H);
-
-      // Hoja de Resumen Combinado
-      const wsSum = wb.addWorksheet('Resumen_Camion');
-      wsSum.columns = [
-        { header: 'Parámetro', key: 'param', width: 28 },
-        { header: 'Sensor 1 (Estanque 1)', key: 's1', width: 24 },
-        { header: 'Sensor 2 (Estanque 2)', key: 's2', width: 24 },
-        { header: 'Total Combinado Camión', key: 'total', width: 24 }
-      ];
-      wsSum.getRow(1).font = { bold: true };
-      const v1 = state.calcCache.tank1 ? state.calcCache.tank1.totalVolume : 0;
-      const v2 = state.calcCache.tank2 ? state.calcCache.tank2.totalVolume : 0;
-      wsSum.addRow(['Patente / Vehículo', state.vehicle.plate || 'Camión', state.vehicle.plate || 'Camión', state.vehicle.plate || 'Camión']);
-      wsSum.addRow(['Tipo Estanque', state.tank.type === 'cylinder_horizontal' ? 'Cilíndrico' : 'Rectangular', state.tank2.type === 'cylinder_horizontal' ? 'Cilíndrico' : 'Rectangular', 'Doble Estanque']);
-      wsSum.addRow(['Altura / Diámetro (mm)', eff1H, eff2H, '-']);
-      wsSum.addRow(['Capacidad (Litros)', v1, v2, Number((v1 + v2).toFixed(1))]);
-      wsSum.addRow(['Capacidad (m³)', Number((v1 / 1000).toFixed(4)), Number((v2 / 1000).toFixed(4)), Number(((v1 + v2) / 1000).toFixed(4))]);
-      wsSum.addRow(['Puntos de Aforo', t1Rows.length, t2Rows.length, t1Rows.length + t2Rows.length]);
+      fillSheet(ws2, t2Rows);
 
       const buffer = await wb.xlsx.writeBuffer();
       const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-      const fileName = `calibracion_aooog_${state.vehicle.plate || 'camion'}_DobleEstanque_AmbosSensores_95pts.xlsx`;
+      const fileName = buildExportFileName('both', 'xlsx');
 
       const link = document.createElement('a');
       link.href = URL.createObjectURL(blob);
@@ -2205,7 +2227,7 @@
       link.click();
       URL.revokeObjectURL(link.href);
 
-      showToast(`Libro Excel descargado con 2 sensores independientes (Sensor 1 y Sensor 2).`);
+      showToast(`Libro Excel descargado: ${fileName}`);
     } catch (err) {
       console.error(err);
       showToast('Error al exportar ambos sensores a Excel.');
@@ -2222,11 +2244,11 @@
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
-    const sensorSuffix = state.isDualTank ? `_Sensor${state.activeTank}` : '';
-    link.download = `calibracion_aooog_${state.vehicle.plate || 'tanque'}${sensorSuffix}_${rows.length}pts.csv`;
+    const csvFileName = buildExportFileName('single', 'csv');
+    link.download = csvFileName;
     link.click();
     URL.revokeObjectURL(link.href);
-    showToast(`CSV descargado (${rows.length} puntos).`);
+    showToast(`CSV descargado: ${csvFileName}`);
   }
 
   function copyTableToClipboard() {
@@ -2371,16 +2393,18 @@
       renderCad();
     }
     syncFieldCorrectionUI();
+    syncWizardUI();
   }
 
   function updateDeltaFreq() {
-    const fEmpty = Number(state.sensor.freqEmpty != null ? state.sensor.freqEmpty : 15000);
-    const fFull = Number(state.sensor.freqFull != null ? state.sensor.freqFull : 10000);
+    const active = getActiveTank();
+    const fEmpty = Number(active && active.freqEmpty != null ? active.freqEmpty : (state.sensor.freqEmpty != null ? state.sensor.freqEmpty : 15000));
+    const fFull = Number(active && active.freqFull != null ? active.freqFull : (state.sensor.freqFull != null ? state.sensor.freqFull : 10000));
     const dMin = Number(state.sensor.dataMin != null ? state.sensor.dataMin : 0);
     const dMax = Number(state.sensor.dataMax != null ? state.sensor.dataMax : 5000);
     const delta = Math.abs(fEmpty - fFull);
     setText('lblDeltaFreq', `Δ ${delta.toLocaleString('es-CL')} Hz`);
-    setText('lblTableHzSummary', `Escala Data: ${dMin} → ${dMax} • 95 Puntos de Aforo`);
+    setText('lblTableHzSummary', `Escala Data: ${dMin} → ${dMax} • ${fEmpty}→${fFull} Hz • 95 Puntos`);
   }
 
   function renderTable() {
@@ -4785,11 +4809,15 @@
       updateDeltaFreq();
     });
     bindInput('sensorFreqEmpty', (v) => {
-      state.sensor.freqEmpty = Number(v) || 15000;
+      const val = Number(v) || 15000;
+      getActiveTank().freqEmpty = val;
+      state.sensor.freqEmpty = val;
       updateDeltaFreq();
     });
     bindInput('sensorFreqFull', (v) => {
-      state.sensor.freqFull = Number(v) || 10000;
+      const val = Number(v) || 10000;
+      getActiveTank().freqFull = val;
+      state.sensor.freqFull = val;
       updateDeltaFreq();
     });
     bindInput('sensorBottomDead', (v) => { state.sensor.bottomDeadZone = v; });
@@ -4855,6 +4883,7 @@
 
     initDualTankControls();
     initFieldCorrectionControls();
+    initWizardControls();
   }
 
   function bindInput(id, callback) {
@@ -4948,12 +4977,21 @@
     setVal('r_vert_pi', t.r_vert_pi || 0);
     setVal('r_vert_pd', t.r_vert_pd || 0);
 
+    setVal('vehPlate', state.vehicle.plate || '');
+    setVal('sensorSn1', state.tank.sensorSn || '');
+    setVal('sensorSn2', state.tank2.sensorSn || '');
+
     setVal('sensorDataMin', state.sensor.dataMin != null ? state.sensor.dataMin : 0);
     setVal('sensorDataMax', state.sensor.dataMax != null ? state.sensor.dataMax : 5000);
-    setVal('sensorFreqEmpty', state.sensor.freqEmpty || 15000);
-    setVal('sensorFreqFull', state.sensor.freqFull || 10000);
+    setVal('sensorFreqEmpty', t.freqEmpty != null ? t.freqEmpty : (state.sensor.freqEmpty || 15000));
+    setVal('sensorFreqFull', t.freqFull != null ? t.freqFull : (state.sensor.freqFull || 10000));
+    setVal('sensorCutHeightMm', t.cutHeightMm ? t.cutHeightMm : '');
     setVal('sensorBottomDead', state.sensor.bottomDeadZone || 0);
     updateDeltaFreq();
+
+    const tri = t.triangulation || {};
+    setVal('triPreDrainHeightMm', tri.preDrainHeightMm != null ? tri.preDrainHeightMm : '');
+    setVal('triDrainedLiters', tri.drainedLiters != null ? tri.drainedLiters : '');
 
     setVal('recovecoWidth', t.recovecoWidth || 190);
     setVal('recovecoHeight', t.recovecoHeight || 175);
@@ -5101,10 +5139,12 @@
 
     if (btnCopy) {
       btnCopy.addEventListener('click', () => {
+        const prevSn2 = state.tank2.sensorSn || '';
         state.tank2 = JSON.parse(JSON.stringify(state.tank));
+        state.tank2.sensorSn = prevSn2;
         syncInputsFromState();
         updateAllUI();
-        showToast('Medidas copiadas de Estanque 1 a Estanque 2 (Gemelo).');
+        showToast('Medidas copiadas de Estanque 1 a Estanque 2 (manteniendo SN de Sensor 2).');
       });
     }
 
@@ -5157,16 +5197,18 @@
       return;
     }
 
-    // 1. Desactivar temporalmente cualquier corrección previa para obtener la geometría teórica limpia
+    // 1. Desactivar temporalmente cualquier corrección posterior previa para medir contra la curva base (geometría + corte + triangulación)
     tCfg.fieldCorrection = { enabled: false };
-    const theoCalc = computeStrappingForConfig(tCfg);
-    const theoH = theoCalc.theoH || theoCalc.H;
-    const theoTotVol = theoCalc.theoTotalVolume || theoCalc.totalVolume;
-    const cumVol = theoCalc.cumVol;
+    const baseCalc = computeStrappingForConfig(tCfg);
+    const baseH = baseCalc.cutH || baseCalc.H;
+    const tankH = baseCalc.theoH || baseH;
+    const baseTotVol = baseCalc.baseVolume != null ? baseCalc.baseVolume : baseCalc.totalVolume;
+    const triFactor = baseCalc.triFactor != null ? baseCalc.triFactor : 1.0;
+    const cumVol = baseCalc.cumVol;
 
     let factorVol = 1.0;
     let factorLevel = 1.0;
-    let corrMaxLevel = theoH;
+    let corrMaxLevel = baseH;
 
     const dataMin = Number(state.sensor.dataMin != null ? state.sensor.dataMin : 0);
     const dataMax = Number(state.sensor.dataMax != null ? state.sensor.dataMax : 5000);
@@ -5174,30 +5216,30 @@
     // Si se especificó el Dato del sensor (ej: 2523)
     if (valData !== null && valData >= dataMin && valData <= dataMax) {
       const frac = (valData - dataMin) / (dataMax - dataMin);
-      const theoLevelAtData = frac * theoH;
-      const theoVolAtData = getRawVolumeAtHeight(theoLevelAtData, cumVol, theoH);
+      const baseLevelAtData = frac * baseH;
+      const baseVolAtData = getRawVolumeAtHeight(Math.min(tankH, baseLevelAtData), cumVol, tankH) * triFactor;
 
-      if (theoVolAtData > 0) {
-        factorVol = valLiters / theoVolAtData;
+      if (baseVolAtData > 0) {
+        factorVol = valLiters / baseVolAtData;
       }
 
       // Si además se midió el nivel físico real con varilla (ej: 295 mm vs los 319 mm teóricos)
-      if (valLevel !== null && valLevel > 0 && theoLevelAtData > 0) {
-        factorLevel = valLevel / theoLevelAtData;
-        corrMaxLevel = Math.max(10, Math.round(theoH * factorLevel));
+      if (valLevel !== null && valLevel > 0 && baseLevelAtData > 0) {
+        factorLevel = valLevel / baseLevelAtData;
+        corrMaxLevel = Math.max(10, Math.round(baseH * factorLevel));
       }
     } else if (valLevel !== null && valLevel > 0) {
       // Si solo se ingresó nivel en mm (ej: 360 mm) y litros (172 L)
-      const theoVolAtLevel = getRawVolumeAtHeight(valLevel, cumVol, theoH);
-      if (theoVolAtLevel > 0) {
-        factorVol = valLiters / theoVolAtLevel;
+      const baseVolAtLevel = getRawVolumeAtHeight(Math.min(tankH, valLevel), cumVol, tankH) * triFactor;
+      if (baseVolAtLevel > 0) {
+        factorVol = valLiters / baseVolAtLevel;
       }
     }
 
-    const corrMaxVol = Number((theoTotVol * factorVol).toFixed(1));
+    const corrMaxVol = Number((baseTotVol * factorVol).toFixed(1));
     const pctDif = ((factorVol - 1) * 100).toFixed(1);
     const sign = factorVol >= 1 ? '+' : '';
-    const summary = `✓ Calibrado en terreno: Factor Vol = ${factorVol.toFixed(4)} (${sign}${pctDif}%) • Capacidad = ${corrMaxVol} L • Nivel = ${corrMaxLevel} mm`;
+    const summary = `✓ Recalibrado tras llenado: Factor = ${factorVol.toFixed(4)} (${sign}${pctDif}%) • Capacidad = ${corrMaxVol} L • Nivel = ${corrMaxLevel} mm`;
 
     tCfg.fieldCorrection = {
       enabled: true,
@@ -5274,6 +5316,281 @@
       btnReset.addEventListener('click', resetFieldCorrection);
     }
     syncFieldCorrectionUI();
+  }
+
+  // ==========================================================================
+  // 5. ASISTENTE PASO A PASO (WIZARD 5 PASOS) & TRIANGULACIÓN INICIAL
+  // ==========================================================================
+
+  function goToWizardStep(stepNum) {
+    const clamped = Math.max(1, Math.min(5, Number(stepNum) || 1));
+
+    // Si avanza al Paso 5 y dejó escritos mm + litros retirados sin apretar "Calcular Triangulación", triangular automáticamente
+    if (clamped === 5) {
+      const tCfg = getActiveTank();
+      const hInput = document.getElementById('triPreDrainHeightMm');
+      const lInput = document.getElementById('triDrainedLiters');
+      const preH = hInput && hInput.value !== '' ? Number(hInput.value) : 0;
+      const drainedL = lInput && lInput.value !== '' ? Number(lInput.value) : 0;
+      if (preH > 0 && drainedL > 0 && !(tCfg.triangulation && tCfg.triangulation.enabled && tCfg.triangulation.preDrainHeightMm === preH && tCfg.triangulation.drainedLiters === drainedL)) {
+        tCfg.triangulation = {
+          enabled: true,
+          preDrainHeightMm: preH,
+          drainedLiters: drainedL,
+          theoVolAtHeight: null,
+          factor: 1.0
+        };
+      }
+    }
+
+    state.wizardStep = clamped;
+    document.body.classList.toggle('wizard-step-3', clamped === 3);
+
+    document.querySelectorAll('.wizard-pane').forEach(pane => {
+      const pStep = Number(pane.dataset.step);
+      pane.classList.toggle('active', pStep === clamped);
+    });
+
+    const btnPrev = document.getElementById('btnWizardPrev');
+    const lblPill = document.getElementById('lblWizardStepPill');
+    const progressFill = document.getElementById('wizardProgressFill');
+
+    if (btnPrev) btnPrev.disabled = (clamped <= 1);
+    if (lblPill) lblPill.innerText = `Paso ${clamped} de 5`;
+    if (progressFill) progressFill.style.width = `${(clamped / 5) * 100}%`;
+
+    updateAllUI();
+
+    // En Paso 3 el visor 2D/3D se vuelve visible al hacer scroll: asegurar tamaño exacto del canvas
+    if (clamped === 3) {
+      requestAnimationFrame(() => {
+        resizeCadCanvas();
+        window.dispatchEvent(new Event('resize'));
+        if (state.viewMode === 'view-3d') {
+          updateThreeTank();
+        } else {
+          renderCad();
+        }
+      });
+    }
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function applyTriangulation() {
+    const tCfg = getActiveTank();
+    const hInput = document.getElementById('triPreDrainHeightMm');
+    const lInput = document.getElementById('triDrainedLiters');
+
+    const preH = hInput && hInput.value !== '' ? Number(hInput.value) : 0;
+    const drainedL = lInput && lInput.value !== '' ? Number(lInput.value) : 0;
+
+    if (!preH || preH <= 0 || !drainedL || drainedL <= 0) {
+      showToast('Ingresa la altura en mm antes de retirar y los litros retirados.');
+      return;
+    }
+
+    tCfg.triangulation = {
+      enabled: true,
+      preDrainHeightMm: preH,
+      drainedLiters: drainedL,
+      theoVolAtHeight: null,
+      factor: 1.0
+    };
+
+    updateAllUI();
+    const activeCalc = (state.isDualTank && state.activeTank === 2) ? state.calcCache.tank2 : state.calcCache.tank1;
+    const pct = (((tCfg.triangulation.factor || 1) - 1) * 100).toFixed(1);
+    const sign = (tCfg.triangulation.factor || 1) >= 1 ? '+' : '';
+    showToast(`Triangulación aplicada (${sign}${pct}%): Capacidad útil ${activeCalc ? activeCalc.totalVolume : 0} L.`);
+  }
+
+  function resetTriangulation() {
+    const tCfg = getActiveTank();
+    tCfg.triangulation = {
+      enabled: false,
+      preDrainHeightMm: null,
+      drainedLiters: null,
+      theoVolAtHeight: null,
+      factor: 1.0
+    };
+    setVal('triPreDrainHeightMm', '');
+    setVal('triDrainedLiters', '');
+    updateAllUI();
+    showToast('Triangulación inicial eliminada.');
+  }
+
+  function syncWizardUI() {
+    const wrapSn2 = document.getElementById('wrapSensorSn2');
+    if (wrapSn2) wrapSn2.style.display = state.isDualTank ? 'block' : 'none';
+
+    const sn1Label = state.tank.sensorSn ? `SN: ${state.tank.sensorSn}` : 'Sensor 1';
+    const sn2Label = state.tank2.sensorSn ? `SN: ${state.tank2.sensorSn}` : 'Sensor 2';
+    setText('badgeSnTank1', sn1Label);
+    setText('badgeSnTank2', sn2Label);
+
+    const activeLabel = state.isDualTank
+      ? `Estanque ${state.activeTank} (${state.activeTank === 2 ? sn2Label : sn1Label})`
+      : sn1Label;
+    setText('lblStep2TankTag', activeLabel);
+    setText('lblStep4TankTag', activeLabel);
+
+    // Estado de triangulación en Paso 4
+    const tCfg = getActiveTank();
+    const triBox = document.getElementById('triangulationResultBox');
+    const triText = document.getElementById('triangulationResultText');
+    const activeCalc = (state.isDualTank && state.activeTank === 2) ? state.calcCache.tank2 : state.calcCache.tank1;
+    const tri = tCfg && tCfg.triangulation;
+
+    if (triBox && triText) {
+      if (tri && tri.enabled && tri.preDrainHeightMm > 0 && tri.drainedLiters > 0) {
+        const factor = tri.factor || 1.0;
+        const pct = ((factor - 1) * 100).toFixed(1);
+        const sign = factor >= 1 ? '+' : '';
+        const theoV = tri.theoVolAtHeight != null ? tri.theoVolAtHeight.toFixed(1) : '--';
+        const capFinal = activeCalc ? activeCalc.totalVolume.toFixed(1) : '--';
+        const hFinal = activeCalc ? activeCalc.H : '--';
+        triBox.style.display = 'block';
+        triText.innerHTML =
+          `A <strong>${tri.preDrainHeightMm} mm</strong>: Geométrico <strong>${theoV} L</strong> vs Retirado <strong>${Number(tri.drainedLiters).toFixed(1)} L</strong>.<br>` +
+          `Factor: <strong>${factor.toFixed(4)} (${sign}${pct}%)</strong> • Tope útil: <strong>${capFinal} L</strong> (${hFinal} mm).`;
+      } else {
+        triBox.style.display = 'none';
+      }
+    }
+
+    // Resumen en Paso 5
+    const sumBox = document.getElementById('wizardSummaryBox');
+    if (sumBox) {
+      const plateDisplay = (state.vehicle.plate || '').trim().toUpperCase() || 'Sin patente';
+      const c1 = state.calcCache.tank1;
+      const t1Shape = state.tank.type === 'cylinder_horizontal' ? 'Cilíndrico' : 'Rectangular';
+      const t1Cut = state.tank.cutHeightMm ? `${state.tank.cutHeightMm} mm (corte)` : `${c1 ? c1.H : state.tank.height} mm`;
+      const t1Tri = (state.tank.triangulation && state.tank.triangulation.enabled) ? 'Sí ✓' : 'No (Teórico)';
+
+      let html = `
+        <div class="wizard-summary-row"><span style="color:#64748b;">Patente Vehículo</span><strong>${plateDisplay}</strong></div>
+        <div class="wizard-summary-row"><span style="color:#64748b;">Sensor 1 (SN)</span><strong>${state.tank.sensorSn || 'No ingresado'}</strong></div>
+        <div class="wizard-summary-row"><span style="color:#64748b;">Hz Vacío / Lleno (S1)</span><strong>${state.tank.freqEmpty || 15000} / ${state.tank.freqFull || 10000} Hz</strong></div>
+        <div class="wizard-summary-row"><span style="color:#64748b;">Tanque 1 (${t1Shape})</span><strong>${t1Cut} • ${c1 ? c1.totalVolume.toFixed(1) : '0.0'} L</strong></div>
+        <div class="wizard-summary-row"><span style="color:#64748b;">Triangulación S1</span><strong style="color:${(state.tank.triangulation && state.tank.triangulation.enabled) ? '#15803d' : '#64748b'};">${t1Tri}</strong></div>
+      `;
+
+      if (state.isDualTank && state.calcCache.tank2) {
+        const c2 = state.calcCache.tank2;
+        const t2Shape = state.tank2.type === 'cylinder_horizontal' ? 'Cilíndrico' : 'Rectangular';
+        const t2Cut = state.tank2.cutHeightMm ? `${state.tank2.cutHeightMm} mm (corte)` : `${c2.H} mm`;
+        const t2Tri = (state.tank2.triangulation && state.tank2.triangulation.enabled) ? 'Sí ✓' : 'No (Teórico)';
+        html += `
+          <div class="wizard-summary-row" style="margin-top:4px; border-top:1px solid #cbd5e1; padding-top:6px;"><span style="color:#0369a1; font-weight:700;">Sensor 2 (SN)</span><strong>${state.tank2.sensorSn || 'No ingresado'}</strong></div>
+          <div class="wizard-summary-row"><span style="color:#64748b;">Hz Vacío / Lleno (S2)</span><strong>${state.tank2.freqEmpty || 15000} / ${state.tank2.freqFull || 10000} Hz</strong></div>
+          <div class="wizard-summary-row"><span style="color:#64748b;">Tanque 2 (${t2Shape})</span><strong>${t2Cut} • ${c2.totalVolume.toFixed(1)} L</strong></div>
+          <div class="wizard-summary-row"><span style="color:#64748b;">Triangulación S2</span><strong style="color:${(state.tank2.triangulation && state.tank2.triangulation.enabled) ? '#15803d' : '#64748b'};">${t2Tri}</strong></div>
+          <div class="wizard-summary-row" style="border-top:1px solid #93c5fd; padding-top:6px;"><span style="color:#1e3a8a; font-weight:800;">Total Combinado</span><strong style="color:#1d4ed8; font-size:0.9rem;">${state.calcCache.totalVolumeCombined.toFixed(1)} L</strong></div>
+        `;
+      }
+      sumBox.innerHTML = html;
+    }
+
+    const fileNameInput = document.getElementById('inputExportFileName');
+    if (fileNameInput && !state.customFileNameEdited && document.activeElement !== fileNameInput) {
+      fileNameInput.value = buildExportBaseName('single');
+    }
+
+    const btnWizExcel = document.getElementById('btnWizardExportExcel');
+    if (btnWizExcel) {
+      btnWizExcel.innerText = state.isDualTank
+        ? `📥 Descargar Excel Sensor ${state.activeTank} (.xlsx)`
+        : '📥 Descargar Excel AoooG (95 Puntos)';
+    }
+
+    const btnWizBoth = document.getElementById('btnWizardExportBoth');
+    if (btnWizBoth) {
+      btnWizBoth.style.display = state.isDualTank ? 'inline-flex' : 'none';
+    }
+  }
+
+  function initWizardControls() {
+    // Botones "Continuar →" en cada paso
+    document.querySelectorAll('[data-wizard-goto]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        goToWizardStep(Number(btn.dataset.wizardGoto) || 1);
+      });
+    });
+
+    const btnPrev = document.getElementById('btnWizardPrev');
+    if (btnPrev) btnPrev.addEventListener('click', () => goToWizardStep((state.wizardStep || 1) - 1));
+
+    // Nombre editable del archivo en Paso 5
+    const fileNameInput = document.getElementById('inputExportFileName');
+    if (fileNameInput) {
+      fileNameInput.addEventListener('input', (e) => {
+        const val = String(e.target.value || '').trim();
+        state.customFileName = val;
+        state.customFileNameEdited = val.length > 0;
+      });
+    }
+
+    // Paso 1: Patente y N° de Serie
+    const plateInput = document.getElementById('vehPlate');
+    if (plateInput) {
+      plateInput.addEventListener('input', (e) => {
+        const clean = String(e.target.value || '').toUpperCase();
+        state.vehicle.plate = clean;
+        syncWizardUI();
+      });
+    }
+
+    const sn1Input = document.getElementById('sensorSn1');
+    if (sn1Input) {
+      sn1Input.addEventListener('input', (e) => {
+        state.tank.sensorSn = String(e.target.value || '').trim();
+        syncWizardUI();
+      });
+    }
+
+    const sn2Input = document.getElementById('sensorSn2');
+    if (sn2Input) {
+      sn2Input.addEventListener('input', (e) => {
+        state.tank2.sensorSn = String(e.target.value || '').trim();
+        syncWizardUI();
+      });
+    }
+
+    // Paso 2: Altura del sensor cortado
+    const cutInput = document.getElementById('sensorCutHeightMm');
+    if (cutInput) {
+      cutInput.addEventListener('input', (e) => {
+        const val = e.target.value !== '' ? Number(e.target.value) : null;
+        getActiveTank().cutHeightMm = (val && val > 0) ? val : null;
+        updateAllUI();
+      });
+    }
+
+    // Paso 4: Triangulación inicial
+    const btnTriApply = document.getElementById('btnApplyTriangulation');
+    const btnTriReset = document.getElementById('btnResetTriangulation');
+    if (btnTriApply) btnTriApply.addEventListener('click', applyTriangulation);
+    if (btnTriReset) btnTriReset.addEventListener('click', resetTriangulation);
+
+    // Paso 5: Descargas directas y salto a recalibración posterior
+    const btnWizExcel = document.getElementById('btnWizardExportExcel');
+    const btnWizBoth = document.getElementById('btnWizardExportBoth');
+    const btnWizRecal = document.getElementById('btnWizardGoRecalibrate');
+    if (btnWizExcel) btnWizExcel.addEventListener('click', exportAoooGExcel);
+    if (btnWizBoth) btnWizBoth.addEventListener('click', exportBothAoooGExcel);
+    if (btnWizRecal) {
+      btnWizRecal.addEventListener('click', () => {
+        const panel = document.getElementById('panelFieldRecalibration');
+        if (panel) {
+          panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          const lit = document.getElementById('inputFieldLiters');
+          if (lit) setTimeout(() => lit.focus(), 350);
+        }
+      });
+    }
+
+    goToWizardStep(1);
   }
 
   function applyTextura() {

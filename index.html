@@ -6,7 +6,7 @@
   <title>Fuel Master Pro - Calculadora de Estanques & Calibrador AoooG BL</title>
   <link rel="stylesheet" href="app.css">
 </head>
-<body>
+<body class="app-wizard-mode">
 
   <!-- HEADER -->
   <header class="app-header">
@@ -284,325 +284,517 @@
     <div class="app-grid">
 
       <!-- ================================================================= -->
-      <!-- PANEL LATERAL COMPACTO (IDÉNTICO AL CELULAR)                      -->
+      <!-- ASISTENTE APP-SHEET PASO A PASO (5 PASOS)                         -->
       <!-- ================================================================= -->
       <aside class="no-print">
-        <div class="card" style="padding: 20px;">
-          
-          <!-- SELECTOR DE MODO: 1 ESTANQUE VS 2 ESTANQUES -->
-          <div style="margin-bottom: 14px;">
-            <div style="font-size: 0.74rem; font-weight: 800; color: #1e3a8a; text-transform: uppercase; letter-spacing: 0.3px; margin-bottom: 5px;">
-              Configuración de Estanque
-            </div>
-            <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; background: #f1f5f9; padding: 4px; border-radius: 8px; border: 1px solid #cbd5e1; box-sizing: border-box;">
-              <button type="button" id="btnModeSingle" class="btn" style="display: flex; align-items: center; justify-content: center; font-size: 0.74rem; font-weight: 800; padding: 7px 4px; border-radius: 6px; cursor: pointer; text-align: center; white-space: normal; line-height: 1.15; border: 1.5px solid #0284c7; background: #ffffff; color: #0284c7; box-shadow: 0 1px 2px rgba(0,0,0,0.06); width: 100%; min-width: 0; box-sizing: border-box;">
-                1 Estanque (Simple)
-              </button>
-              <button type="button" id="btnModeDual" class="btn" style="display: flex; align-items: center; justify-content: center; font-size: 0.74rem; font-weight: 800; padding: 7px 4px; border-radius: 6px; cursor: pointer; text-align: center; white-space: normal; line-height: 1.15; border: 1.5px solid transparent; background: transparent; color: #64748b; width: 100%; min-width: 0; box-sizing: border-box;">
-                2 Estanques (2 Sensores)
-              </button>
-            </div>
+        <div class="wizard-sheet-card">
+          <div class="wizard-handle"></div>
+
+          <!-- CABECERA SUPERIOR: VOLVER + PÍLDORA PASO X DE 5 -->
+          <div class="wizard-topbar">
+            <button type="button" id="btnWizardPrev" class="wizard-back-btn" title="Paso anterior" disabled>←</button>
+            <span id="lblWizardStepPill" class="wizard-step-pill">Paso 1 de 5</span>
+            <span style="width: 36px;"></span>
+          </div>
+
+          <!-- BARRA DE PROGRESO LINEAL -->
+          <div class="wizard-progress-track">
+            <div id="wizardProgressFill" class="wizard-progress-fill" style="width: 20%;"></div>
           </div>
 
           <!-- PESTAÑAS DE ESTANQUES (VISIBLE SOLO EN MODO DOBLE) -->
-          <div id="dualTankSelectorWrap" style="display: none; margin-bottom: 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px; box-sizing: border-box; width: 100%;">
-            <div style="font-size: 0.68rem; font-weight: 800; color: #64748b; text-transform: uppercase; margin-bottom: 6px; letter-spacing: 0.02em;">
-              Seleccionar Estanque a Calibrar:
+          <div id="dualTankSelectorWrap" style="display: none; margin-bottom: 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 8px; box-sizing: border-box; width: 100%;">
+            <div style="font-size: 0.68rem; font-weight: 800; color: #64748b; text-transform: uppercase; margin-bottom: 6px; letter-spacing: 0.02em; text-align: center;">
+              Estanque / Sensor Activo
             </div>
             <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; width: 100%; box-sizing: border-box;">
-              <button type="button" id="tabTank1" class="btn" style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 7px 4px; border-radius: 8px; border: 2px solid #0284c7; background: #f0f9ff; color: #0369a1; cursor: pointer; text-align: center; width: 100%; min-width: 0; box-sizing: border-box; white-space: normal;">
+              <button type="button" id="tabTank1" class="btn" style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 7px 4px; border-radius: 10px; border: 2px solid #0a7cff; background: #eff6ff; color: #1d4ed8; cursor: pointer; text-align: center; width: 100%; min-width: 0; box-sizing: border-box; white-space: normal;">
                 <div style="font-size: 0.74rem; font-weight: 800; line-height: 1.15; width: 100%; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">🚛 Estanque 1</div>
-                <div style="font-size: 0.66rem; font-weight: 600; opacity: 0.85; margin-top: 2px; line-height: 1;">(Sensor 1)</div>
-                <div id="badgeVolTank1" style="font-size: 0.78rem; font-weight: 900; color: #0284c7; margin-top: 3px; line-height: 1;">313.7 L</div>
+                <div id="badgeSnTank1" style="font-size: 0.65rem; font-weight: 700; opacity: 0.85; margin-top: 2px; line-height: 1;">Sensor 1</div>
+                <div id="badgeVolTank1" style="font-size: 0.78rem; font-weight: 900; color: #0a7cff; margin-top: 3px; line-height: 1;">313.7 L</div>
               </button>
-              <button type="button" id="tabTank2" class="btn" style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 7px 4px; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; color: #64748b; cursor: pointer; text-align: center; width: 100%; min-width: 0; box-sizing: border-box; white-space: normal;">
+              <button type="button" id="tabTank2" class="btn" style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 7px 4px; border-radius: 10px; border: 1px solid #cbd5e1; background: #ffffff; color: #64748b; cursor: pointer; text-align: center; width: 100%; min-width: 0; box-sizing: border-box; white-space: normal;">
                 <div style="font-size: 0.74rem; font-weight: 800; line-height: 1.15; width: 100%; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">🚚 Estanque 2</div>
-                <div style="font-size: 0.66rem; font-weight: 600; opacity: 0.85; margin-top: 2px; line-height: 1;">(Sensor 2)</div>
+                <div id="badgeSnTank2" style="font-size: 0.65rem; font-weight: 700; opacity: 0.85; margin-top: 2px; line-height: 1;">Sensor 2</div>
                 <div id="badgeVolTank2" style="font-size: 0.78rem; font-weight: 900; color: #64748b; margin-top: 3px; line-height: 1;">313.7 L</div>
               </button>
             </div>
 
-            <!-- Botón copiar medidas cuando está activo el estanque 2 -->
-            <button type="button" id="btnCopyTank1To2" class="btn" style="display: none; width: 100%; margin-top: 8px; font-size: 0.72rem; font-weight: 700; background: #eff6ff; color: #1d4ed8; border: 1px dashed #93c5fd; padding: 6px 4px; border-radius: 6px; cursor: pointer; white-space: normal; text-align: center; justify-content: center; box-sizing: border-box;">
+            <button type="button" id="btnCopyTank1To2" class="btn" style="display: none; width: 100%; margin-top: 8px; font-size: 0.72rem; font-weight: 700; background: #eff6ff; color: #1d4ed8; border: 1px dashed #93c5fd; padding: 6px 4px; border-radius: 8px; cursor: pointer; white-space: normal; text-align: center; justify-content: center; box-sizing: border-box;">
               📋 Copiar medidas de Estanque 1 (Gemelo)
             </button>
           </div>
 
-          <!-- FORMA GEOMÉTRICA DEL ESTANQUE ACTIVO -->
-          <div style="margin-bottom: 14px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-              <label style="font-size: 0.74rem; font-weight: 800; color: #334155; text-transform: uppercase;">
-                Forma Geométrica
-              </label>
-              <span id="lblActiveTankTag" style="font-size: 0.68rem; font-weight: 800; color: #0369a1; background: #e0f2fe; padding: 1px 6px; border-radius: 4px;">
-                Estanque 1
-              </span>
+          <!-- =============================================================== -->
+          <!-- PASO 1: PATENTE CHILENA Y N° DE SERIE DE SENSORES               -->
+          <!-- =============================================================== -->
+          <div class="wizard-pane active" id="wizardPane1" data-step="1">
+            <div class="wizard-hero">
+              <h2>¿Qué camión vas a calibrar?</h2>
+              <p>Ingresa la patente y el número de serie del sensor</p>
             </div>
-            <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; width: 100%; box-sizing: border-box;">
-              <button type="button" id="btnShapeRect" class="btn" style="display: flex; align-items: center; justify-content: center; font-size: 0.74rem; font-weight: 800; padding: 6px 4px; border-radius: 6px; border: 2px solid #0284c7; background: #f0f9ff; color: #0369a1; cursor: pointer; text-align: center; white-space: normal; line-height: 1.15; width: 100%; min-width: 0; box-sizing: border-box;">
-                🔲 Cuadrado / Rectangular
-              </button>
-              <button type="button" id="btnShapeCyl" class="btn" style="display: flex; align-items: center; justify-content: center; font-size: 0.74rem; font-weight: 800; padding: 6px 4px; border-radius: 6px; border: 1px solid #cbd5e1; background: #ffffff; color: #64748b; cursor: pointer; text-align: center; white-space: normal; line-height: 1.15; width: 100%; min-width: 0; box-sizing: border-box;">
-                ⚪ Cilíndrico Horizontal
-              </button>
-            </div>
-          </div>
 
-          <!-- Dimensiones Generales (mm) -->
-          <div style="margin-bottom: 16px;">
-            <div style="font-size: 0.95rem; font-weight: 800; color: #1e3a8a; margin-bottom: 4px;">
-              Dimensiones Generales (mm)
+            <!-- Patente estilo placa chilena -->
+            <div class="chile-plate-card">
+              <input type="text" id="vehPlate" class="chile-plate-input" placeholder="KVDS22" maxlength="10" autocomplete="off">
+              <div class="chile-plate-country">C H I L E</div>
+              <div class="chile-plate-hint">Toca la patente para editar</div>
             </div>
-            <hr style="border: none; border-top: 1px solid #e2e8f0; margin-bottom: 12px;">
 
-            <div class="grid-3">
-              <div class="form-item">
-                <label for="tankLength" style="font-weight: 700; color: #334155;">Largo (mm)</label>
-                <div class="input-wrap">
-                  <input type="number" id="tankLength" value="1000">
-                </div>
-              </div>
-              <div class="form-item" id="wrapTankWidth">
-                <label for="tankWidth" id="lblTankWidth" style="font-weight: 700; color: #334155;">Ancho (mm)</label>
-                <div class="input-wrap">
-                  <input type="number" id="tankWidth" value="600">
-                </div>
-              </div>
-              <div class="form-item">
-                <label for="tankHeight" id="lblTankHeight" style="font-weight: 700; color: #334155;">Alto (mm)</label>
-                <div class="input-wrap">
-                  <input type="number" id="tankHeight" value="580">
-                </div>
+            <!-- Selector 1 vs 2 sensores -->
+            <div style="margin-bottom: 14px;">
+              <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; background: #f1f5f9; padding: 5px; border-radius: 14px; box-sizing: border-box;">
+                <button type="button" id="btnModeSingle" class="btn" style="display: flex; align-items: center; justify-content: center; font-size: 0.78rem; font-weight: 800; padding: 9px 6px; border-radius: 10px; cursor: pointer; text-align: center; white-space: normal; line-height: 1.15; border: 1.5px solid #0a7cff; background: #ffffff; color: #0a7cff; box-shadow: 0 1px 3px rgba(0,0,0,0.06); width: 100%; min-width: 0; box-sizing: border-box;">
+                  1 Estanque (Simple)
+                </button>
+                <button type="button" id="btnModeDual" class="btn" style="display: flex; align-items: center; justify-content: center; font-size: 0.78rem; font-weight: 800; padding: 9px 6px; border-radius: 10px; cursor: pointer; text-align: center; white-space: normal; line-height: 1.15; border: 1.5px solid transparent; background: transparent; color: #64748b; width: 100%; min-width: 0; box-sizing: border-box;">
+                  2 Estanques (2 Sensores)
+                </button>
               </div>
             </div>
 
-            <div class="grid-2" style="margin-top: 10px;">
-              <div class="form-item">
-                <label for="tankThickness" style="font-size: 0.78rem; color: #64748b;">Espesor Chapa (mm)</label>
-                <div class="input-wrap">
-                  <input type="number" id="tankThickness" value="0" step="0.5">
-                </div>
-              </div>
-              <div class="form-item">
-                <label for="tankDimType" style="font-size: 0.78rem; color: #64748b;">Medición</label>
-                <div class="input-wrap">
-                  <select id="tankDimType">
-                    <option value="internal" selected>Interna</option>
-                    <option value="external">Externa</option>
-                  </select>
-                </div>
-              </div>
+            <div class="sheet-field">
+              <label for="sensorSn1">N° de Serie (SN) — Sensor 1</label>
+              <input type="text" id="sensorSn1" placeholder="Ej: 774 o 20250412" autocomplete="off">
             </div>
-          </div>
 
-          <!-- CONTENEDOR DE RADIOS DE ESQUINAS (SE OCULTA EN CILÍNDRICOS) -->
-          <div id="secRadiiContainer">
+            <div class="sheet-field" id="wrapSensorSn2" style="display: none; background: #eff6ff; border-color: #bfdbfe;">
+              <label for="sensorSn2" style="color: #1d4ed8;">N° de Serie (SN) — Sensor 2 (Doble Estanque)</label>
+              <input type="text" id="sensorSn2" placeholder="Ej: 775 o 20250413" autocomplete="off">
+            </div>
 
-          <!-- RADIOS EN BORDES INFERIORES / PISO (MM) -->
-          <div style="background: #f1f5f9; padding: 12px; border-radius: 10px; margin-bottom: 12px;">
-            <div style="font-size: 0.74rem; font-weight: 800; color: #475569; letter-spacing: 0.5px; margin-bottom: 8px;">
-              RADIOS EN BORDES INFERIORES / PISO (MM)
-            </div>
-            <div class="radios-grid" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;">
-              <div class="form-item">
-                <label for="r_inf_li" style="font-size: 0.72rem; color: #64748b;">L. Izq.</label>
-                <input type="number" id="r_inf_li" value="200" style="padding: 6px 2px; text-align: center; border-radius: 6px; border: 1px solid #cbd5e1; width: 100%; font-weight: 700;">
-              </div>
-              <div class="form-item">
-                <label for="r_inf_ld" style="font-size: 0.72rem; color: #64748b;">L. Der.</label>
-                <input type="number" id="r_inf_ld" value="200" style="padding: 6px 2px; text-align: center; border-radius: 6px; border: 1px solid #cbd5e1; width: 100%; font-weight: 700;">
-              </div>
-              <div class="form-item">
-                <label for="r_inf_af" style="font-size: 0.72rem; color: #64748b;">A. Front.</label>
-                <input type="number" id="r_inf_af" value="0" style="padding: 6px 2px; text-align: center; border-radius: 6px; border: 1px solid #cbd5e1; width: 100%; font-weight: 700;">
-              </div>
-              <div class="form-item">
-                <label for="r_inf_ap" style="font-size: 0.72rem; color: #64748b;">A. Post.</label>
-                <input type="number" id="r_inf_ap" value="0" style="padding: 6px 2px; text-align: center; border-radius: 6px; border: 1px solid #cbd5e1; width: 100%; font-weight: 700;">
-              </div>
-            </div>
-          </div>
-
-          <!-- RADIOS EN BORDES SUPERIORES / TECHO (MM) -->
-          <div style="background: #f1f5f9; padding: 12px; border-radius: 10px; margin-bottom: 12px;">
-            <div style="font-size: 0.74rem; font-weight: 800; color: #475569; letter-spacing: 0.5px; margin-bottom: 8px;">
-              RADIOS EN BORDES SUPERIORES / TECHO (MM)
-            </div>
-            <div class="radios-grid" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;">
-              <div class="form-item">
-                <label for="r_sup_li" style="font-size: 0.72rem; color: #64748b;">L. Izq.</label>
-                <input type="number" id="r_sup_li" value="200" style="padding: 6px 2px; text-align: center; border-radius: 6px; border: 1px solid #cbd5e1; width: 100%; font-weight: 700;">
-              </div>
-              <div class="form-item">
-                <label for="r_sup_ld" style="font-size: 0.72rem; color: #64748b;">L. Der.</label>
-                <input type="number" id="r_sup_ld" value="200" style="padding: 6px 2px; text-align: center; border-radius: 6px; border: 1px solid #cbd5e1; width: 100%; font-weight: 700;">
-              </div>
-              <div class="form-item">
-                <label for="r_sup_af" style="font-size: 0.72rem; color: #64748b;">A. Front.</label>
-                <input type="number" id="r_sup_af" value="0" style="padding: 6px 2px; text-align: center; border-radius: 6px; border: 1px solid #cbd5e1; width: 100%; font-weight: 700;">
-              </div>
-              <div class="form-item">
-                <label for="r_sup_ap" style="font-size: 0.72rem; color: #64748b;">A. Post.</label>
-                <input type="number" id="r_sup_ap" value="0" style="padding: 6px 2px; text-align: center; border-radius: 6px; border: 1px solid #cbd5e1; width: 100%; font-weight: 700;">
-              </div>
-            </div>
-          </div>
-
-          <!-- RADIOS EN BAJADAS DE LAS ESQUINAS / VERTICALES (MM) -->
-          <div style="background: #f1f5f9; padding: 12px; border-radius: 10px; margin-bottom: 14px;">
-            <div style="font-size: 0.74rem; font-weight: 800; color: #475569; letter-spacing: 0.5px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
-              <span>RADIOS BAJADAS DE ESQUINAS (MM)</span>
-              <span style="font-size: 0.68rem; color: #64748b; font-weight: 700;">Aristas Verticales</span>
-            </div>
-            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;">
-              <div class="form-item">
-                <label for="r_vert_fi" style="font-size: 0.72rem; color: #64748b;">F. Izq.</label>
-                <input type="number" id="r_vert_fi" value="0" style="padding: 6px 2px; text-align: center; border-radius: 6px; border: 1px solid #cbd5e1; width: 100%; font-weight: 700;">
-              </div>
-              <div class="form-item">
-                <label for="r_vert_fd" style="font-size: 0.72rem; color: #64748b;">F. Der.</label>
-                <input type="number" id="r_vert_fd" value="0" style="padding: 6px 2px; text-align: center; border-radius: 6px; border: 1px solid #cbd5e1; width: 100%; font-weight: 700;">
-              </div>
-              <div class="form-item">
-                <label for="r_vert_pi" style="font-size: 0.72rem; color: #64748b;">P. Izq.</label>
-                <input type="number" id="r_vert_pi" value="0" style="padding: 6px 2px; text-align: center; border-radius: 6px; border: 1px solid #cbd5e1; width: 100%; font-weight: 700;">
-              </div>
-              <div class="form-item">
-                <label for="r_vert_pd" style="font-size: 0.72rem; color: #64748b;">P. Der.</label>
-                <input type="number" id="r_vert_pd" value="0" style="padding: 6px 2px; text-align: center; border-radius: 6px; border: 1px solid #cbd5e1; width: 100%; font-weight: 700;">
-              </div>
-            </div>
-          </div>
-          </div> <!-- Fin secRadiiContainer -->
-
-          <!-- BOTÓN TOGGLE: ESTANQUE PLÁSTICO (RECOVECOS Y 2 CINTAS) -->
-          <div style="margin-bottom: 12px;">
-            <button id="btnToggleRecovecos" type="button" class="btn" style="width: 100%; padding: 10px 12px; background: #f8fafc; border: 2px dashed #94a3b8; border-radius: 10px; font-weight: 700; color: #1e293b; display: flex; align-items: center; justify-content: space-between; cursor: pointer; transition: all 0.2s ease;">
-              <span style="display: flex; align-items: center; gap: 8px;">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 18px; height: 18px; color: #0284c7;">
-                  <path d="M4 4h16v16H4z"></path>
-                  <path d="M4 14h6v6"></path>
-                </svg>
-                <span style="font-size: 0.8rem; font-weight: 800;">Estanque Plástico (Recovecos y 2 Cintas)</span>
-              </span>
-              <span id="badgeRecovecosState" style="font-size: 0.7rem; padding: 2px 8px; border-radius: 9999px; background: #e2e8f0; color: #64748b; font-weight: 800;">OFF</span>
+            <button type="button" class="sheet-cta-btn" data-wizard-goto="2">
+              Continuar →
             </button>
           </div>
 
-          <!-- PANEL SIMPLIFICADO DE ESTANQUE PLÁSTICO (MARCAS GENÉRICAS + TEXTURAS MENOS/MÁS) -->
-          <div id="panelRecovecos" style="display: none; background: #eff6ff; border: 1.5px solid #93c5fd; padding: 12px; border-radius: 12px; margin-bottom: 14px;">
-            <div style="font-size: 0.76rem; font-weight: 800; color: #1e40af; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
-              <span>MODELO PLÁSTICO (2 CINTAS INCLUIDAS)</span>
-              <span style="font-size: 0.65rem; background: #dbeafe; color: #1d4ed8; padding: 2px 6px; border-radius: 4px; font-weight: 700;">Rotomoldeado</span>
+          <!-- =============================================================== -->
+          <!-- PASO 2: NIVELES DE HZ (VACÍO/LLENO) Y ALTURA DE SENSOR CORTADO  -->
+          <!-- =============================================================== -->
+          <div class="wizard-pane" id="wizardPane2" data-step="2">
+            <div class="wizard-hero">
+              <h2>Configura el sensor</h2>
+              <p>Ingresa los Hz en vacío/lleno y el largo real de la varilla cortada</p>
+              <span id="lblStep2TankTag" style="display: inline-block; margin-top: 6px; font-size: 0.72rem; font-weight: 800; color: #1d4ed8; background: #eff6ff; padding: 3px 10px; border-radius: 999px;">
+                Sensor 1
+              </span>
             </div>
 
-            <!-- Botones de Marcas y Modelos Genéricos -->
-            <div style="margin-bottom: 10px;">
-              <div style="font-size: 0.7rem; color: #475569; font-weight: 700; margin-bottom: 5px;">Marcas / Modelos Genéricos:</div>
-              <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;">
-                <button type="button" id="btnPresetVW150" class="btn btn-secondary" style="font-size: 0.72rem; padding: 6px 2px; font-weight: 700; background: #ffffff; border: 1px solid #bfdbfe; color: #1e40af; text-align: center;">
-                  VW 150L (Bepô)
-                </button>
-                <button type="button" id="btnPresetCaren300" class="btn btn-secondary" style="font-size: 0.72rem; padding: 6px 2px; font-weight: 700; background: #ffffff; border: 1px solid #bfdbfe; color: #1e40af; text-align: center;">
-                  Caren 300L
-                </button>
-                <button type="button" id="btnPresetBepo300" class="btn btn-secondary" style="font-size: 0.72rem; padding: 6px 2px; font-weight: 700; background: #ffffff; border: 1px solid #bfdbfe; color: #1e40af; text-align: center;">
-                  Bepô 300L
-                </button>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+              <div class="sheet-field">
+                <label for="sensorFreqEmpty">Vacío 0% (Hz)</label>
+                <input type="number" id="sensorFreqEmpty" value="15000" min="0" step="1">
+              </div>
+              <div class="sheet-field">
+                <label for="sensorFreqFull">Lleno 100% (Hz)</label>
+                <input type="number" id="sensorFreqFull" value="10000" min="0" step="1">
               </div>
             </div>
 
-            <!-- Chaflán / Despeje de Chasis Inferior (Corte en ángulo estilo Camión / CAD) -->
-            <div style="background: #ffffff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 10px; margin-bottom: 10px;">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                <label style="font-size: 0.74rem; font-weight: 800; color: #1e3a8a; display: flex; align-items: center; gap: 6px; cursor: pointer;">
-                  <input type="checkbox" id="chkRecovecoChasis" checked style="accent-color: #0284c7; width: 16px; height: 16px;">
+            <div style="text-align: center; margin: -4px 0 12px;">
+              <span id="lblDeltaFreq" style="font-size: 0.74rem; font-weight: 800; background: #dcfce7; color: #15803d; padding: 3px 12px; border-radius: 999px;">Δ 5.000 Hz</span>
+            </div>
+
+            <div class="sheet-field">
+              <label for="sensorCutHeightMm">Altura del sensor después de cortado (mm)</label>
+              <input type="number" id="sensorCutHeightMm" placeholder="Ej: 560 (vacío = alto del tanque)" min="0" step="1">
+            </div>
+
+            <button type="button" class="sheet-cta-btn" data-wizard-goto="3">
+              Continuar a Medidas →
+            </button>
+          </div>
+
+          <!-- =============================================================== -->
+          <!-- PASO 3: FORMA, MEDIDAS + VISOR EN VIVO AL HACER SCROLL          -->
+          <!-- =============================================================== -->
+          <div class="wizard-pane" id="wizardPane3" data-step="3">
+            <div class="wizard-hero" style="margin-bottom: 14px;">
+              <h2>Forma y medidas del estanque</h2>
+              <p>Ajusta medidas o radios y baja para ver el diseño y litros al instante</p>
+              <span id="lblActiveTankTag" style="display: inline-block; margin-top: 6px; font-size: 0.72rem; font-weight: 800; color: #1d4ed8; background: #eff6ff; padding: 3px 10px; border-radius: 999px;">
+                Estanque 1
+              </span>
+            </div>
+
+            <!-- Forma Geométrica -->
+            <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; width: 100%; box-sizing: border-box;">
+              <button type="button" id="btnShapeRect" class="btn" style="display: flex; align-items: center; justify-content: center; font-size: 0.78rem; font-weight: 800; padding: 10px 6px; border-radius: 12px; border: 2px solid #0a7cff; background: #eff6ff; color: #1d4ed8; cursor: pointer; text-align: center; white-space: normal; line-height: 1.15; width: 100%; min-width: 0; box-sizing: border-box;">
+                🔲 Cuadrado / Rectangular
+              </button>
+              <button type="button" id="btnShapeCyl" class="btn" style="display: flex; align-items: center; justify-content: center; font-size: 0.78rem; font-weight: 800; padding: 10px 6px; border-radius: 12px; border: 1.5px solid #cbd5e1; background: #ffffff; color: #64748b; cursor: pointer; text-align: center; white-space: normal; line-height: 1.15; width: 100%; min-width: 0; box-sizing: border-box;">
+                ⚪ Redondo / Cilíndrico
+              </button>
+            </div>
+
+            <!-- Dimensiones Generales -->
+            <div class="grid-3" style="gap: 8px; margin-bottom: 8px;">
+              <div class="sheet-field" style="margin-bottom: 0; padding: 8px 10px;">
+                <label for="tankLength">Largo (mm)</label>
+                <input type="number" id="tankLength" value="1000">
+              </div>
+              <div class="sheet-field" id="wrapTankWidth" style="margin-bottom: 0; padding: 8px 10px;">
+                <label for="tankWidth" id="lblTankWidth">Ancho (mm)</label>
+                <input type="number" id="tankWidth" value="600">
+              </div>
+              <div class="sheet-field" style="margin-bottom: 0; padding: 8px 10px;">
+                <label for="tankHeight" id="lblTankHeight">Alto (mm)</label>
+                <input type="number" id="tankHeight" value="580">
+              </div>
+            </div>
+
+            <div class="grid-2" style="gap: 8px; margin-bottom: 12px;">
+              <div class="sheet-field" style="margin-bottom: 0; padding: 8px 10px;">
+                <label for="tankThickness">Espesor Chapa (mm)</label>
+                <input type="number" id="tankThickness" value="0" step="0.5">
+              </div>
+              <div class="sheet-field" style="margin-bottom: 0; padding: 8px 10px;">
+                <label for="tankDimType">Medición</label>
+                <select id="tankDimType">
+                  <option value="internal" selected>Interna</option>
+                  <option value="external">Externa</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- RADIOS DE ESQUINAS (SE OCULTA EN CILÍNDRICOS) -->
+            <div id="secRadiiContainer">
+              <div style="background: #f8fafc; border: 1px solid #e2e8f0; padding: 10px; border-radius: 12px; margin-bottom: 8px;">
+                <div style="font-size: 0.7rem; font-weight: 800; color: #475569; margin-bottom: 6px;">RADIOS INFERIORES / PISO (MM)</div>
+                <div class="radios-grid" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;">
+                  <div class="form-item">
+                    <label for="r_inf_li" style="font-size: 0.68rem; color: #64748b;">L. Izq.</label>
+                    <input type="number" id="r_inf_li" value="200" style="padding: 5px 2px; text-align: center; border-radius: 7px; border: 1px solid #cbd5e1; width: 100%; font-weight: 700;">
+                  </div>
+                  <div class="form-item">
+                    <label for="r_inf_ld" style="font-size: 0.68rem; color: #64748b;">L. Der.</label>
+                    <input type="number" id="r_inf_ld" value="200" style="padding: 5px 2px; text-align: center; border-radius: 7px; border: 1px solid #cbd5e1; width: 100%; font-weight: 700;">
+                  </div>
+                  <div class="form-item">
+                    <label for="r_inf_af" style="font-size: 0.68rem; color: #64748b;">A. Front.</label>
+                    <input type="number" id="r_inf_af" value="0" style="padding: 5px 2px; text-align: center; border-radius: 7px; border: 1px solid #cbd5e1; width: 100%; font-weight: 700;">
+                  </div>
+                  <div class="form-item">
+                    <label for="r_inf_ap" style="font-size: 0.68rem; color: #64748b;">A. Post.</label>
+                    <input type="number" id="r_inf_ap" value="0" style="padding: 5px 2px; text-align: center; border-radius: 7px; border: 1px solid #cbd5e1; width: 100%; font-weight: 700;">
+                  </div>
+                </div>
+              </div>
+
+              <div style="background: #f8fafc; border: 1px solid #e2e8f0; padding: 10px; border-radius: 12px; margin-bottom: 8px;">
+                <div style="font-size: 0.7rem; font-weight: 800; color: #475569; margin-bottom: 6px;">RADIOS SUPERIORES / TECHO (MM)</div>
+                <div class="radios-grid" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;">
+                  <div class="form-item">
+                    <label for="r_sup_li" style="font-size: 0.68rem; color: #64748b;">L. Izq.</label>
+                    <input type="number" id="r_sup_li" value="200" style="padding: 5px 2px; text-align: center; border-radius: 7px; border: 1px solid #cbd5e1; width: 100%; font-weight: 700;">
+                  </div>
+                  <div class="form-item">
+                    <label for="r_sup_ld" style="font-size: 0.68rem; color: #64748b;">L. Der.</label>
+                    <input type="number" id="r_sup_ld" value="200" style="padding: 5px 2px; text-align: center; border-radius: 7px; border: 1px solid #cbd5e1; width: 100%; font-weight: 700;">
+                  </div>
+                  <div class="form-item">
+                    <label for="r_sup_af" style="font-size: 0.68rem; color: #64748b;">A. Front.</label>
+                    <input type="number" id="r_sup_af" value="0" style="padding: 5px 2px; text-align: center; border-radius: 7px; border: 1px solid #cbd5e1; width: 100%; font-weight: 700;">
+                  </div>
+                  <div class="form-item">
+                    <label for="r_sup_ap" style="font-size: 0.68rem; color: #64748b;">A. Post.</label>
+                    <input type="number" id="r_sup_ap" value="0" style="padding: 5px 2px; text-align: center; border-radius: 7px; border: 1px solid #cbd5e1; width: 100%; font-weight: 700;">
+                  </div>
+                </div>
+              </div>
+
+              <div style="background: #f8fafc; border: 1px solid #e2e8f0; padding: 10px; border-radius: 12px; margin-bottom: 10px;">
+                <div style="font-size: 0.7rem; font-weight: 800; color: #475569; margin-bottom: 6px;">RADIOS VERTICALES / ESQUINAS (MM)</div>
+                <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;">
+                  <div class="form-item">
+                    <label for="r_vert_fi" style="font-size: 0.68rem; color: #64748b;">F. Izq.</label>
+                    <input type="number" id="r_vert_fi" value="0" style="padding: 5px 2px; text-align: center; border-radius: 7px; border: 1px solid #cbd5e1; width: 100%; font-weight: 700;">
+                  </div>
+                  <div class="form-item">
+                    <label for="r_vert_fd" style="font-size: 0.68rem; color: #64748b;">F. Der.</label>
+                    <input type="number" id="r_vert_fd" value="0" style="padding: 5px 2px; text-align: center; border-radius: 7px; border: 1px solid #cbd5e1; width: 100%; font-weight: 700;">
+                  </div>
+                  <div class="form-item">
+                    <label for="r_vert_pi" style="font-size: 0.68rem; color: #64748b;">P. Izq.</label>
+                    <input type="number" id="r_vert_pi" value="0" style="padding: 5px 2px; text-align: center; border-radius: 7px; border: 1px solid #cbd5e1; width: 100%; font-weight: 700;">
+                  </div>
+                  <div class="form-item">
+                    <label for="r_vert_pd" style="font-size: 0.68rem; color: #64748b;">P. Der.</label>
+                    <input type="number" id="r_vert_pd" value="0" style="padding: 5px 2px; text-align: center; border-radius: 7px; border: 1px solid #cbd5e1; width: 100%; font-weight: 700;">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Estanque Plástico (Recovecos y 2 Cintas) -->
+            <div style="margin-bottom: 10px;">
+              <button id="btnToggleRecovecos" type="button" class="btn" style="width: 100%; padding: 9px 12px; background: #f8fafc; border: 1.5px dashed #94a3b8; border-radius: 12px; font-weight: 700; color: #1e293b; display: flex; align-items: center; justify-content: space-between; cursor: pointer;">
+                <span style="font-size: 0.78rem; font-weight: 800;">Estanque Plástico (Recovecos y 2 Cintas)</span>
+                <span id="badgeRecovecosState" style="font-size: 0.68rem; padding: 2px 8px; border-radius: 9999px; background: #e2e8f0; color: #64748b; font-weight: 800;">OFF</span>
+              </button>
+            </div>
+
+            <div id="panelRecovecos" style="display: none; background: #eff6ff; border: 1.5px solid #93c5fd; padding: 10px; border-radius: 12px; margin-bottom: 10px;">
+              <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px;">
+                <button type="button" id="btnPresetVW150" class="btn btn-secondary" style="font-size: 0.7rem; padding: 5px 2px; font-weight: 700; background: #ffffff; border: 1px solid #bfdbfe; color: #1e40af;">VW 150L</button>
+                <button type="button" id="btnPresetCaren300" class="btn btn-secondary" style="font-size: 0.7rem; padding: 5px 2px; font-weight: 700; background: #ffffff; border: 1px solid #bfdbfe; color: #1e40af;">Caren 300L</button>
+                <button type="button" id="btnPresetBepo300" class="btn btn-secondary" style="font-size: 0.7rem; padding: 5px 2px; font-weight: 700; background: #ffffff; border: 1px solid #bfdbfe; color: #1e40af;">Bepô 300L</button>
+              </div>
+              <div style="background: #ffffff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 8px; margin-bottom: 8px;">
+                <label style="font-size: 0.72rem; font-weight: 800; color: #1e3a8a; display: flex; align-items: center; gap: 6px; cursor: pointer; margin-bottom: 6px;">
+                  <input type="checkbox" id="chkRecovecoChasis" checked style="accent-color: #0284c7; width: 15px; height: 15px;">
                   <span>Chaflán de Chasis (Corte Inferior)</span>
                 </label>
-                <span style="font-size: 0.65rem; background: #e0f2fe; color: #0284c7; font-weight: 800; padding: 1px 6px; border-radius: 4px;">Tipo Camión</span>
+                <div id="rowRecovecoParams" style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px;">
+                  <div class="form-item">
+                    <label for="recovecoSide" style="font-size: 0.66rem; color: #64748b; font-weight: 700;">Lado</label>
+                    <select id="recovecoSide" style="font-size: 0.7rem; padding: 4px; border: 1px solid #cbd5e1; border-radius: 6px; font-weight: 700; width: 100%;">
+                      <option value="bottom_left" selected>Izq.</option>
+                      <option value="bottom_right">Der.</option>
+                    </select>
+                  </div>
+                  <div class="form-item">
+                    <label for="recovecoWidth" style="font-size: 0.66rem; color: #64748b; font-weight: 700;">Ancho</label>
+                    <input type="number" id="recovecoWidth" value="190" style="padding: 4px; text-align: center; border-radius: 6px; border: 1px solid #cbd5e1; font-weight: 700; width: 100%;">
+                  </div>
+                  <div class="form-item">
+                    <label for="recovecoHeight" style="font-size: 0.66rem; color: #64748b; font-weight: 700;">Alto</label>
+                    <input type="number" id="recovecoHeight" value="175" style="padding: 4px; text-align: center; border-radius: 6px; border: 1px solid #cbd5e1; font-weight: 700; width: 100%;">
+                  </div>
+                </div>
               </div>
-              <div id="rowRecovecoParams" style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px;">
-                <div class="form-item">
-                  <label for="recovecoSide" style="font-size: 0.68rem; color: #64748b; font-weight: 700;">Lado Corte</label>
-                  <select id="recovecoSide" style="font-size: 0.72rem; padding: 4px; border: 1px solid #cbd5e1; border-radius: 6px; font-weight: 700; width: 100%;">
-                    <option value="bottom_left" selected>Izq. (Chasis)</option>
-                    <option value="bottom_right">Der. (Chasis)</option>
-                  </select>
+              <div style="background: #ffffff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 8px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                  <span style="font-size: 0.7rem; font-weight: 800; color: #1e3a8a;">Textura / Recovecos:</span>
+                  <span id="lblTexturaLevel" style="font-size: 0.7rem; font-weight: 800; color: #0284c7; background: #e0f2fe; padding: 2px 6px; border-radius: 6px;">Normal (Medio)</span>
                 </div>
-                <div class="form-item">
-                  <label for="recovecoWidth" style="font-size: 0.68rem; color: #64748b; font-weight: 700;">Ancho (mm)</label>
-                  <input type="number" id="recovecoWidth" value="190" style="padding: 4px; text-align: center; border-radius: 6px; border: 1px solid #cbd5e1; font-weight: 700; width: 100%;">
+                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+                  <input type="range" id="sliderTexturaRecoveco" min="10" max="90" value="50" step="5" style="flex: 1; accent-color: #0284c7; cursor: pointer;">
                 </div>
-                <div class="form-item">
-                  <label for="recovecoHeight" style="font-size: 0.68rem; color: #64748b; font-weight: 700;">Alto (mm)</label>
-                  <input type="number" id="recovecoHeight" value="175" style="padding: 4px; text-align: center; border-radius: 6px; border: 1px solid #cbd5e1; font-weight: 700; width: 100%;">
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;">
+                  <button type="button" id="btnTexturaMenos" class="btn" style="font-size: 0.68rem; padding: 4px; background: #f1f5f9; border: 1px solid #cbd5e1; font-weight: 700; color: #334155; border-radius: 6px; cursor: pointer;">– Menos</button>
+                  <button type="button" id="btnTexturaNormal" class="btn" style="font-size: 0.68rem; padding: 4px; background: #e0f2fe; border: 1px solid #7dd3fc; font-weight: 700; color: #0369a1; border-radius: 6px; cursor: pointer;">Normal</button>
+                  <button type="button" id="btnTexturaMas" class="btn" style="font-size: 0.68rem; padding: 4px; background: #f1f5f9; border: 1px solid #cbd5e1; font-weight: 700; color: #334155; border-radius: 6px; cursor: pointer;">+ Más</button>
                 </div>
-              </div>
-              <div style="font-size: 0.65rem; color: #64748b; margin-top: 6px;">
-                Ajusta el volumen exacto (150L / 300L) descontando el hueco del larguero del camión.
               </div>
             </div>
 
-            <!-- Control de Texturas y Recovecos: Menos / Normal / Más -->
-            <div style="background: #ffffff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 10px;">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                <span style="font-size: 0.72rem; font-weight: 800; color: #1e3a8a;">Textura / Recovecos:</span>
-                <span id="lblTexturaLevel" style="font-size: 0.72rem; font-weight: 800; color: #0284c7; background: #e0f2fe; padding: 2px 8px; border-radius: 6px;">Normal (Medio)</span>
+            <!-- VISOR DE DISEÑO, FORMAS Y LITROS EN VIVO (AL HACER SCROLL EN PASO 3) -->
+            <div class="step3-live-preview">
+              <div class="step3-liters-banner">
+                <div>
+                  <div style="font-size: 0.7rem; font-weight: 800; color: #1d4ed8; text-transform: uppercase;">Capacidad Estimada</div>
+                  <div id="telemetryTotal" class="step3-liters-value">313.7 L</div>
+                  <div id="telemetryTotalSub" style="font-size: 0.72rem; color: #475569; font-weight: 700;">0.3137 m³</div>
+                </div>
+                <div style="text-align: right;">
+                  <div style="font-size: 0.7rem; font-weight: 800; color: #15803d; text-transform: uppercase;">Nivel Varilla</div>
+                  <div id="telemetryVolume" style="font-size: 1.15rem; font-weight: 900; color: #15803d;">313.7 L</div>
+                  <div id="telemetryLevelTag" style="font-size: 0.72rem; color: #475569; font-weight: 700;">580 mm</div>
+                </div>
               </div>
 
-              <!-- Slider Textura Menos <---> Más -->
-              <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
-                <span style="font-size: 0.68rem; font-weight: 700; color: #64748b;">Menos</span>
-                <input type="range" id="sliderTexturaRecoveco" min="10" max="90" value="50" step="5" style="flex: 1; accent-color: #0284c7; cursor: pointer;">
-                <span style="font-size: 0.68rem; font-weight: 700; color: #64748b;">Más</span>
+              <!-- Slider rápido de nivel -->
+              <div style="margin-bottom: 10px;">
+                <input type="range" id="levelSlider" class="slider-bar" min="0" max="580" value="580" step="1" style="margin-bottom: 6px;">
+                <div class="step-buttons-row" style="justify-content: center; margin-bottom: 0;">
+                  <button type="button" class="btn-mini" data-step="-50">-50</button>
+                  <button type="button" class="btn-mini" data-step="-10">-10</button>
+                  <div style="display: inline-flex; align-items: center; margin: 0 4px;">
+                    <input type="number" id="levelNumberInput" style="width: 62px; padding: 2px 5px; border-radius: 5px; border: 1px solid var(--border); background: var(--bg-input); font-weight: 800; font-size: 0.8rem; text-align: center;" value="580">
+                    <span style="font-size: 0.7rem; margin-left: 3px; color: var(--text-muted); font-weight: 800;">mm</span>
+                  </div>
+                  <button type="button" class="btn-mini" data-step="10">+10</button>
+                  <button type="button" class="btn-mini" data-step="50">+50</button>
+                </div>
               </div>
 
-              <!-- Botones rápidos de 1 clic: Menos / Normal / Más -->
-              <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;">
-                <button type="button" id="btnTexturaMenos" class="btn" style="font-size: 0.7rem; padding: 5px; background: #f1f5f9; border: 1px solid #cbd5e1; font-weight: 700; color: #334155; border-radius: 6px; cursor: pointer;">
-                  – Menos
+              <!-- Visor CAD 2D / 3D interactivo -->
+              <div class="viewport-card" style="margin-bottom: 0; border-radius: 14px; overflow: hidden;">
+                <div class="viewport-header" style="padding: 8px 10px;">
+                  <div class="view-btn-group">
+                    <button type="button" id="btnPlaneTransverse" class="view-toggle active">Transversal</button>
+                    <button type="button" id="btnPlaneLongitudinal" class="view-toggle">Longitudinal</button>
+                    <button type="button" id="btnView3D" class="view-toggle">Vista 3D</button>
+                  </div>
+                  <div class="view-hint" id="viewportHint" style="font-size: 0.68rem;">
+                    Arrastra esquinas para radios
+                  </div>
+                </div>
+
+                <div class="viewport-screen" style="position: relative; min-height: 310px;">
+                  <canvas id="cadCanvas"></canvas>
+                  <div id="threeContainerWrapper" style="width: 100%; height: 310px; display: none; position: relative;">
+                    <div id="threeContainer" style="width: 100%; height: 100%; background: #0b0f17; border-radius: 8px; overflow: hidden;"></div>
+                    <div id="threeToolbar" style="position: absolute; top: 8px; right: 8px; z-index: 10; display: flex; gap: 4px; background: rgba(15, 23, 42, 0.88); padding: 4px 5px; border-radius: 8px; border: 1px solid #334155;">
+                      <button type="button" id="btn3DModeSolid" class="btn" style="font-size: 0.68rem; padding: 3px 8px; font-weight: 700; border-radius: 6px; background: #0284c7; color: #ffffff; border: none; cursor: pointer;">Sólido</button>
+                      <button type="button" id="btn3DModeXRay" class="btn" style="font-size: 0.68rem; padding: 3px 8px; font-weight: 700; border-radius: 6px; background: transparent; color: #94a3b8; border: 1px solid #475569; cursor: pointer;">Rayos X</button>
+                      <button type="button" id="btn3DModeWire" class="btn" style="font-size: 0.68rem; padding: 3px 6px; font-weight: 700; border-radius: 6px; background: transparent; color: #64748b; border: 1px solid #334155; cursor: pointer;">Malla</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <button type="button" class="sheet-cta-btn" data-wizard-goto="4">
+              Continuar a Triangulación →
+            </button>
+          </div>
+
+          <!-- =============================================================== -->
+          <!-- PASO 4: TRIANGULACIÓN INICIAL (ALTURA ANTES DE RETIRAR + LITROS)-->
+          <!-- =============================================================== -->
+          <div class="wizard-pane" id="wizardPane4" data-step="4">
+            <div class="wizard-hero">
+              <h2>Triangulación inicial</h2>
+              <p>Cruza la geometría con el combustible retirado antes de poner la varilla</p>
+              <span id="lblStep4TankTag" style="display: inline-block; margin-top: 6px; font-size: 0.72rem; font-weight: 800; color: #1d4ed8; background: #eff6ff; padding: 3px 10px; border-radius: 999px;">
+                Sensor 1
+              </span>
+            </div>
+
+            <div class="sheet-field">
+              <label for="triPreDrainHeightMm">Altura en mm de combustible antes de retirarlo</label>
+              <input type="number" id="triPreDrainHeightMm" placeholder="Ej: 360" min="0" step="1">
+            </div>
+
+            <div class="sheet-field">
+              <label for="triDrainedLiters">Litros reales retirados del estanque (L)</label>
+              <input type="number" id="triDrainedLiters" placeholder="Ej: 172.0" min="0" step="0.1">
+            </div>
+
+            <div style="display: flex; gap: 8px; margin-bottom: 10px;">
+              <button type="button" id="btnApplyTriangulation" class="btn" style="flex: 1; background: #eff6ff; color: #1d4ed8; font-weight: 800; font-size: 0.8rem; padding: 9px 10px; border-radius: 12px; border: 1.5px solid #93c5fd; cursor: pointer;">
+                ⚡ Calcular Triangulación
+              </button>
+              <button type="button" id="btnResetTriangulation" class="btn" style="background: #f1f5f9; color: #64748b; font-weight: 700; font-size: 0.78rem; padding: 9px 12px; border-radius: 12px; border: 1px solid #cbd5e1; cursor: pointer;">
+                ↺ Limpiar
+              </button>
+            </div>
+
+            <div id="triangulationResultBox" style="display: none; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 12px; padding: 12px; font-size: 0.78rem; color: #065f46; line-height: 1.45; margin-bottom: 8px;">
+              <div style="font-weight: 800; margin-bottom: 3px;">✓ Triangulación Activa</div>
+              <div id="triangulationResultText"></div>
+            </div>
+
+            <div style="font-size: 0.74rem; color: #64748b; text-align: center; margin-top: 6px;">
+              Si el tanque estaba vacío, puedes continuar directo sin llenar estos campos.
+            </div>
+
+            <button type="button" class="sheet-cta-btn" data-wizard-goto="5">
+              Finalizar y Preparar Descarga →
+            </button>
+          </div>
+
+          <!-- =============================================================== -->
+          <!-- PASO 5: SOLO DESCARGA, NOMBRE EDITABLE Y RECALIBRACIÓN          -->
+          <!-- =============================================================== -->
+          <div class="wizard-pane" id="wizardPane5" data-step="5">
+            <div class="wizard-hero" style="margin-bottom: 16px;">
+              <h2>¡Calibración lista!</h2>
+              <p>Edita el nombre del archivo si lo deseas, descarga o recalibra puntos</p>
+            </div>
+
+            <!-- Resumen compacto de 1 vistazo -->
+            <div id="wizardSummaryBox" class="wizard-summary-card">
+              <!-- Rellenado dinámicamente por app.js -->
+            </div>
+
+            <!-- Nombre editable del archivo -->
+            <div style="font-size: 0.74rem; font-weight: 800; color: #334155; margin-bottom: 5px;">
+              Nombre del archivo (puedes modificarlo aquí):
+            </div>
+            <div class="filename-edit-wrap">
+              <input type="text" id="inputExportFileName" placeholder="KVDS22_SN774_95pts_322.3L" autocomplete="off">
+              <span class="filename-ext-badge">.xlsx</span>
+            </div>
+
+            <!-- Botones de descarga -->
+            <button type="button" id="btnWizardExportExcel" class="sheet-cta-btn success" style="margin-top: 4px;">
+              📥 Descargar Excel AoooG (95 Puntos)
+            </button>
+
+            <button type="button" id="btnWizardExportBoth" class="sheet-cta-btn" style="display: none; margin-top: 8px;">
+              📦 Descargar Libro Ambos Sensores (.xlsx)
+            </button>
+
+            <div style="display: flex; justify-content: center; gap: 10px; margin-top: 10px;">
+              <button type="button" id="btnExportCSV" class="btn btn-secondary" style="font-size: 0.76rem; padding: 6px 12px; border-radius: 10px;">Descargar CSV</button>
+              <button type="button" id="btnCopyTable" class="btn btn-secondary" style="font-size: 0.76rem; padding: 6px 12px; border-radius: 10px;">Copiar Tabla</button>
+            </div>
+
+            <!-- RECALIBRAR PUNTOS O LITROS (SI DESPUÉS DE LLENAR NO COINCIDE) -->
+            <div id="panelFieldRecalibration" class="step5-recal-card">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap;">
+                <div style="font-weight: 800; color: #0f172a; font-size: 0.86rem;">
+                  ⛽ Recalibrar puntos o litros (tras llenar)
+                </div>
+                <span id="lblFieldTankBadge" style="font-size: 0.68rem; font-weight: 800; background: #eff6ff; color: #1d4ed8; padding: 3px 9px; border-radius: 999px;">
+                  Sensor 1
+                </span>
+              </div>
+
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                <div class="sheet-field" style="margin-bottom: 8px; padding: 8px 10px; background: #ffffff; border-color: #e2e8f0;">
+                  <label for="inputFieldData">Dato Sensor (0–5000)</label>
+                  <input type="number" id="inputFieldData" placeholder="Ej: 2523" min="0" max="5000">
+                </div>
+                <div class="sheet-field" style="margin-bottom: 8px; padding: 8px 10px; background: #ffffff; border-color: #e2e8f0;">
+                  <label for="inputFieldLevel">Nivel Varilla (mm)</label>
+                  <input type="number" id="inputFieldLevel" placeholder="Ej: 295" min="0">
+                </div>
+              </div>
+
+              <div class="sheet-field" style="margin-bottom: 10px; padding: 8px 12px; background: #ffffff; border-color: #93c5fd;">
+                <label for="inputFieldLiters" style="color: #1d4ed8;">Litros Reales Surtidor (L) *</label>
+                <input type="number" id="inputFieldLiters" placeholder="Ej: 172.0" step="0.1" min="0">
+              </div>
+
+              <div style="display: flex; gap: 8px;">
+                <button type="button" id="btnApplyFieldCorrection" class="btn" style="flex: 1; background: #0a7cff; color: #ffffff; font-weight: 800; font-size: 0.8rem; padding: 10px; border-radius: 12px; border: none; cursor: pointer;">
+                  ✨ Aplicar Recalibración
                 </button>
-                <button type="button" id="btnTexturaNormal" class="btn" style="font-size: 0.7rem; padding: 5px; background: #e0f2fe; border: 1px solid #7dd3fc; font-weight: 700; color: #0369a1; border-radius: 6px; cursor: pointer;">
-                  Normal
-                </button>
-                <button type="button" id="btnTexturaMas" class="btn" style="font-size: 0.7rem; padding: 5px; background: #f1f5f9; border: 1px solid #cbd5e1; font-weight: 700; color: #334155; border-radius: 6px; cursor: pointer;">
-                  + Más
+                <button type="button" id="btnResetFieldCorrection" class="btn" style="background: #ffffff; color: #64748b; font-weight: 700; font-size: 0.78rem; padding: 10px 12px; border-radius: 12px; border: 1px solid #cbd5e1; cursor: pointer;">
+                  ↺ Restablecer
                 </button>
               </div>
 
-              <div style="font-size: 0.65rem; color: #64748b; margin-top: 6px; text-align: center;">
-                (Asume 2 cintas estándar y escalón de larguero automáticamente)
+              <div id="fieldCorrectionBanner" style="display: none; margin-top: 10px; padding: 10px 12px; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 10px; font-size: 0.74rem; color: #065f46; font-weight: 700;">
+                <span id="fieldCorrectionSummaryText">✓ Recalibración activa</span>
               </div>
             </div>
           </div>
 
-          <!-- Resumen de Capacidad estilo Celular (3 cajitas de métricas) -->
-          <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 16px;">
-            <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 10px 4px; text-align: center;">
-              <div style="font-size: 0.72rem; color: #1e40af; font-weight: 700;">Volumen Total</div>
-              <div id="sideTotalVolume" style="font-size: 1.15rem; font-weight: 800; color: #1e3a8a; margin-top: 2px;">313.7 L</div>
-            </div>
-            <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 10px 4px; text-align: center;">
-              <div style="font-size: 0.72rem; color: #166534; font-weight: 700;">Líquido Actual</div>
-              <div id="sideCurrentLiquid" style="font-size: 1.15rem; font-weight: 800; color: #15803d; margin-top: 2px;">313.7 L</div>
-            </div>
-            <div style="background: #fffbeb; border: 1px solid #fef3c7; border-radius: 8px; padding: 10px 4px; text-align: center;">
-              <div style="font-size: 0.72rem; color: #92400e; font-weight: 700;">Espacio Vacío</div>
-              <div id="sideEmptySpace" style="font-size: 1.15rem; font-weight: 800; color: #b45309; margin-top: 2px;">313.7 L</div>
-            </div>
-          </div>
-
-          <!-- Campos ocultos requeridos internamente por el motor de cálculo -->
+          <!-- Campos ocultos de compatibilidad interna -->
           <div style="display: none;">
             <input type="number" id="sensorDataMin" value="0">
             <input type="number" id="sensorDataMax" value="5000">
-            <input type="number" id="sensorFreqEmpty" value="15000">
-            <input type="number" id="sensorFreqFull" value="10000">
             <input type="number" id="r_vert" value="0">
             <input type="number" id="sensorBottomDead" value="0">
             <input type="text" id="vehClient" value="Transportes Vikar S.A.">
-            <input type="text" id="vehPlate" value="AA-123-BB">
             <input type="text" id="vehModel" value="Estanque Base">
+            <div id="sideTotalVolume"></div>
+            <div id="sideCurrentLiquid"></div>
+            <div id="sideEmptySpace"></div>
+            <div id="telemetryPct"></div>
+            <div id="telemetryEmpty"></div>
+            <div id="telemetryEmptySub"></div>
+            <div id="telemetryRaw"></div>
+            <div id="telemetryFreq"></div>
+            <div id="telemetryFreqSub"></div>
+            <div id="deckDualSummary">
+              <div id="deckDualVol1"></div><div id="deckDualSub1"></div>
+              <div id="deckDualVol2"></div><div id="deckDualSub2"></div>
+              <div id="deckDualTotalCombined"></div><div id="deckDualTotalSub"></div>
+            </div>
+            <div id="lblTableTitle"></div>
+            <div id="lblTableHzSummary"></div>
+            <div id="lblBtnTableExport"></div>
+            <button type="button" id="btnToggleTable100"></button>
+            <button type="button" id="btnTableUploadBle"></button>
+            <button type="button" id="btnTableExportExcel"></button>
+            <button type="button" id="btnExportBothExcel"></button>
+            <table><tbody id="calibrationTableBody"></tbody></table>
             <div id="secStepTank"></div>
             <div id="secDoubleTank"></div>
             <div id="secDShapeTank"></div>
@@ -615,222 +807,8 @@
         </div>
       </aside>
 
-      <!-- ================================================================= -->
-      <!-- PANEL PRINCIPAL (VISOR 3D & TABLA OFICIAL AOOOG)                  -->
-      <!-- ================================================================= -->
-      <section>
-        
-        <!-- TELEMETRÍA Y AFORE INTERACTIVO -->
-        <div class="telemetry-card">
-          <div class="slider-header-row">
-            <span class="label-title">Aforo Interactivo por Nivel (Varilla)</span>
-            <span class="main-number" id="telemetryLevelTag">0 mm</span>
-          </div>
-
-          <input type="range" id="levelSlider" class="slider-bar" min="0" max="580" value="580" step="1">
-
-          <div class="step-buttons-row no-print">
-            <button class="btn-mini" data-step="-50">-50 mm</button>
-            <button class="btn-mini" data-step="-10">-10 mm</button>
-            <button class="btn-mini" data-step="-1">-1 mm</button>
-            <div style="display: inline-flex; align-items: center; margin: 0 4px;">
-              <input type="number" id="levelNumberInput" style="width: 68px; padding: 2px 5px; border-radius: 5px; border: 1px solid var(--border); background: var(--bg-input); font-weight: 800; font-size: 0.82rem;" value="580">
-              <span style="font-size: 0.72rem; margin-left: 3px; color: var(--text-muted); font-weight: 800;">mm</span>
-            </div>
-            <button class="btn-mini" data-step="1">+1 mm</button>
-            <button class="btn-mini" data-step="10">+10 mm</button>
-            <button class="btn-mini" data-step="50">+50 mm</button>
-          </div>
-
-          <!-- Resumen Doble Estanque (Visible en Modo 2 Estanques) -->
-          <div id="deckDualSummary" style="display: none; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px;">
-            <div style="background: #f0f9ff; border: 1.5px solid #7dd3fc; border-radius: 8px; padding: 10px; text-align: center;">
-              <div style="font-size: 0.72rem; font-weight: 800; color: #0369a1; text-transform: uppercase;">🚛 Estanque 1 (Sensor 1)</div>
-              <div id="deckDualVol1" style="font-size: 1.25rem; font-weight: 900; color: #0284c7; margin-top: 2px;">313.7 L</div>
-              <div id="deckDualSub1" style="font-size: 0.7rem; color: #64748b; font-weight: 700;">H: 580 mm • 0.3137 m³</div>
-            </div>
-            <div style="background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 8px; padding: 10px; text-align: center;">
-              <div style="font-size: 0.72rem; font-weight: 800; color: #15803d; text-transform: uppercase;">🚚 Estanque 2 (Sensor 2)</div>
-              <div id="deckDualVol2" style="font-size: 1.25rem; font-weight: 900; color: #16a34a; margin-top: 2px;">313.7 L</div>
-              <div id="deckDualSub2" style="font-size: 0.7rem; color: #64748b; font-weight: 700;">H: 580 mm • 0.3137 m³</div>
-            </div>
-            <div style="background: #f8fafc; border: 2px solid #3b82f6; border-radius: 8px; padding: 10px; text-align: center;">
-              <div style="font-size: 0.72rem; font-weight: 800; color: #1e3a8a; text-transform: uppercase;">⭐ Total Camión (Combinado)</div>
-              <div id="deckDualTotalCombined" style="font-size: 1.25rem; font-weight: 900; color: #1d4ed8; margin-top: 2px;">627.4 L</div>
-              <div id="deckDualTotalSub" style="font-size: 0.7rem; color: #475569; font-weight: 800;">0.6274 m³ (Suma 2 Sensores)</div>
-            </div>
-          </div>
-
-          <!-- Métricas -->
-          <div class="metrics-deck">
-            <div class="metric-tile highlight">
-              <div class="tile-label" id="lblTelemetryVolTitle">Volumen Actual</div>
-              <div class="tile-value" id="telemetryVolume">313.7 L</div>
-              <div class="tile-sub" id="telemetryPct">0.0 %</div>
-            </div>
-            <div class="metric-tile">
-              <div class="tile-label" id="lblTelemetryTotalTitle">Capacidad Total</div>
-              <div class="tile-value" id="telemetryTotal">313.7 L</div>
-              <div class="tile-sub" id="telemetryTotalSub">0.3137 m³</div>
-            </div>
-            <div class="metric-tile">
-              <div class="tile-label">Espacio Vacío</div>
-              <div class="tile-value" id="telemetryEmpty">313.7 L</div>
-              <div class="tile-sub" id="telemetryEmptySub">0.0000 m³</div>
-            </div>
-            <div class="metric-tile highlight">
-              <div class="tile-label">Dato Sensor (Data)</div>
-              <div class="tile-value" id="telemetryRaw" style="color: #0284c7;">0</div>
-              <div class="tile-sub" id="telemetryFreqSub">Escala 0–5000</div>
-              <span id="telemetryFreq" style="display: none;">15000</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- VISOR CAD / 3D -->
-        <div class="viewport-card">
-          <div class="viewport-header">
-            <div class="view-btn-group">
-              <button id="btnPlaneTransverse" class="view-toggle active">Corte Transversal</button>
-              <button id="btnPlaneLongitudinal" class="view-toggle">Corte Longitudinal</button>
-              <button id="btnView3D" class="view-toggle">Vista 3D Interactiva</button>
-            </div>
-            <div class="view-hint" id="viewportHint">
-              Arrastra el nivel para aforar • Arrastra las esquinas para ajustar radios
-            </div>
-          </div>
-
-          <div class="viewport-screen" style="position: relative; min-height: 420px;">
-            <canvas id="cadCanvas"></canvas>
-            <div id="threeContainerWrapper" style="width: 100%; height: 420px; display: none; position: relative;">
-              <div id="threeContainer" style="width: 100%; height: 100%; background: #0b0f17; border-radius: 8px; overflow: hidden;"></div>
-              <!-- Barra de herramientas flotante 3D sobria y profesional -->
-              <div id="threeToolbar" style="position: absolute; top: 10px; right: 10px; z-index: 10; display: flex; gap: 6px; background: rgba(15, 23, 42, 0.88); backdrop-filter: blur(6px); padding: 4px 6px; border-radius: 8px; border: 1px solid #334155;">
-                <button type="button" id="btn3DModeSolid" class="btn" style="font-size: 0.72rem; padding: 4px 10px; font-weight: 700; border-radius: 6px; background: #0284c7; color: #ffffff; border: none; cursor: pointer; display: flex; align-items: center; gap: 4px;">
-                  <span>⬛ Sólido Real</span>
-                </button>
-                <button type="button" id="btn3DModeXRay" class="btn" style="font-size: 0.72rem; padding: 4px 10px; font-weight: 700; border-radius: 6px; background: transparent; color: #94a3b8; border: 1px solid #475569; cursor: pointer; display: flex; align-items: center; gap: 4px;">
-                  <span>🔍 Rayos X (Nivel)</span>
-                </button>
-                <button type="button" id="btn3DModeWire" class="btn" style="font-size: 0.72rem; padding: 4px 8px; font-weight: 700; border-radius: 6px; background: transparent; color: #64748b; border: 1px solid #334155; cursor: pointer; display: flex; align-items: center; gap: 4px;" title="Malla técnica de aristas">
-                  <span>📐 Malla</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- PANEL DE CALIBRACIÓN DE CAMPO (AJUSTE POR CARGA REAL DE SURTIDOR) -->
-        <div class="card no-print" style="margin-bottom: 20px; border: 1.5px solid #93c5fd; background: #f0f9ff; border-radius: 12px; padding: 16px 20px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
-            <div style="display: flex; align-items: center; gap: 10px;">
-              <span style="font-size: 1.25rem;">⛽</span>
-              <div>
-                <div style="font-weight: 800; color: #1e40af; font-size: 0.94rem;">
-                  Ajuste Fino por Carga Real de Surtidor (Calibración en Terreno)
-                </div>
-                <div style="font-size: 0.73rem; color: #3b82f6; font-weight: 600;">
-                  Corrige discrepancias por tapas embutidas de aluminio, sensor cortado o despeje de fondo con 1 solo punto de carga
-                </div>
-              </div>
-            </div>
-            <span id="lblFieldTankBadge" style="font-size: 0.72rem; font-weight: 800; background: #dbeafe; color: #1d4ed8; padding: 4px 12px; border-radius: 20px; border: 1px solid #bfdbfe;">
-              Aplicando a: Estanque 1 (Sensor 1)
-            </span>
-          </div>
-
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; align-items: end; background: #ffffff; padding: 14px 16px; border-radius: 8px; border: 1px solid #bfdbfe; box-sizing: border-box; width: 100%;">
-            <div style="min-width: 0;">
-              <label style="font-size: 0.74rem; font-weight: 700; color: #334155; display: block; margin-bottom: 4px;">
-                Dato Sensor (Data 0–5000)
-              </label>
-              <input type="number" id="inputFieldData" placeholder="Ej: 2523" min="0" max="5000" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.82rem; font-weight: 700; box-sizing: border-box;">
-              <span style="font-size: 0.65rem; color: #64748b; display: block; margin-top: 2px;">Lectura que marca el sensor</span>
-            </div>
-            <div style="min-width: 0;">
-              <label style="font-size: 0.74rem; font-weight: 700; color: #334155; display: block; margin-bottom: 4px;">
-                Nivel Varilla / Huincha (mm)
-              </label>
-              <input type="number" id="inputFieldLevel" placeholder="Ej: 295 o 360" min="0" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.82rem; font-weight: 700; box-sizing: border-box;">
-              <span style="font-size: 0.65rem; color: #64748b; display: block; margin-top: 2px;">Nivel medido físicamente</span>
-            </div>
-            <div style="min-width: 0;">
-              <label style="font-size: 0.74rem; font-weight: 700; color: #1e3a8a; display: block; margin-bottom: 4px;">
-                Litros Reales Surtidor (L) <span style="color: #dc2626;">*</span>
-              </label>
-              <input type="number" id="inputFieldLiters" placeholder="Ej: 172.0" step="0.1" min="0" style="width: 100%; padding: 8px 10px; border: 2px solid #2563eb; border-radius: 6px; font-size: 0.85rem; font-weight: 800; color: #1e40af; box-sizing: border-box;">
-              <span style="font-size: 0.65rem; color: #2563eb; font-weight: 600; display: block; margin-top: 2px;">Litros marcados por la pistola</span>
-            </div>
-            <div style="display: flex; gap: 6px; width: 100%; min-width: 0; box-sizing: border-box;">
-              <button type="button" id="btnApplyFieldCorrection" class="btn" style="flex: 1; min-width: 0; background: #2563eb; color: #ffffff; font-weight: 800; font-size: 0.76rem; padding: 8px 8px; border-radius: 6px; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px; white-space: nowrap;">
-                <span>✨ Aplicar Ajuste</span>
-              </button>
-              <button type="button" id="btnResetFieldCorrection" class="btn" style="background: #f1f5f9; color: #64748b; font-weight: 700; font-size: 0.76rem; padding: 8px 8px; border-radius: 6px; border: 1px solid #cbd5e1; cursor: pointer; white-space: nowrap;" title="Restablecer a valores teóricos">
-                <span>↺ Restablecer</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Banner de estado del ajuste -->
-          <div id="fieldCorrectionBanner" style="display: none; margin-top: 12px; padding: 10px 14px; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 8px; font-size: 0.75rem; color: #065f46; font-weight: 600;">
-            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
-              <span id="fieldCorrectionSummaryText">✓ Corrección de campo activa</span>
-              <span style="background: #059669; color: #ffffff; padding: 2px 8px; border-radius: 4px; font-size: 0.68rem; font-weight: 800;">CALIBRADO EN TERRENO</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- TABLA DE CALIBRACIÓN: EXACTAMENTE 95 PUNTOS POR FRECUENCIA HZ -->
-        <div class="card">
-          <div class="card-title" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
-            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-              <span id="lblTableTitle" style="font-weight: 800; color: #1e3a8a;">Tabla de Calibración AoooG (95 Puntos)</span>
-              <span id="lblTableHzSummary" style="font-size: 0.72rem; background: #eff6ff; color: #1d4ed8; padding: 2px 8px; border-radius: 4px; font-weight: 700; border: 1px solid #bfdbfe;">
-                95 Puntos de Aforo • Escala estándar Data 0 a 5000
-              </span>
-              <button type="button" id="btnToggleTable100" class="btn btn-secondary no-print" style="display: none !important;">
-                Ver 100 Posiciones (BLE)
-              </button>
-            </div>
-            <div class="no-print" style="display: flex; gap: 8px; align-items: center;">
-              <button id="btnTableUploadBle" class="btn" style="display: none !important;">
-                📤 Subir al Sensor
-              </button>
-              <button id="btnTableExportExcel" class="btn btn-primary" style="padding: 5px 12px; font-size: 0.78rem; font-weight: 700; background: #16a34a; border-color: #15803d; display: inline-flex; align-items: center; gap: 5px;">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 14px; height: 14px;">
-                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                  <polyline points="14 2 14 8 20 8"></polyline>
-                </svg>
-                <span id="lblBtnTableExport">Descargar Excel (.xlsx) [95 Puntos]</span>
-              </button>
-              <button id="btnExportBothExcel" class="btn" style="display: none; padding: 5px 12px; font-size: 0.78rem; font-weight: 700; background: #0284c7; color: #ffffff; border: 1px solid #0369a1; border-radius: 6px; cursor: pointer;">
-                📦 Descargar Ambos Sensores
-              </button>
-              <button id="btnExportCSV" class="btn btn-secondary" style="padding: 5px 10px; font-size: 0.78rem; font-weight: 700;">CSV</button>
-              <button id="btnCopyTable" class="btn btn-secondary" style="padding: 5px 10px; font-size: 0.78rem; font-weight: 700;">Copiar</button>
-            </div>
-          </div>
-
-          <div class="table-panel">
-            <table class="cal-table">
-              <thead>
-                <tr>
-                  <th style="width: 50px;">Punto</th>
-                  <th>Dato Crudo (Data 0–5000)</th>
-                  <th>Frecuencia (Hz)</th>
-                  <th>Nivel (mm)</th>
-                  <th>Volumen (Litros L)</th>
-                  <th>% Llenado</th>
-                </tr>
-              </thead>
-              <tbody id="calibrationTableBody">
-                <!-- Generado automáticamente por JavaScript -->
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-      </section>
+      <!-- Sección oculta para compatibilidad con layout -->
+      <section style="display: none;"></section>
 
     </div>
   </main>

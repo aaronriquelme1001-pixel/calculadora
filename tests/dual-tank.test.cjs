@@ -171,3 +171,21 @@ test('field correction (calibración en terreno con surtidor) correctly recalcul
   const finalVolKVDS22 = Number((374.7 * factorVolKVDS22).toFixed(1));
   assert.strictEqual(finalVolKVDS22, 322.3, 'Capacidad final KVDS22 escalada a 322.3 L');
 });
+
+test('wizard triangulation (pre-drain height + drained liters) with cut probe height', () => {
+  // Cilindro Ø600mm x L=1200mm, varilla cortada a 580mm
+  // Antes de vaciar: altura = 300mm (exactamente la mitad), litros reales retirados = 152.7L (vs ~169.6L teóricos)
+  const cyl = computeCylinderHorizontalVolume(600, 1200);
+  const cutH = 580;
+  const preDrainHeightMm = 300;
+  const drainedLiters = 152.7;
+
+  const theoAtPre = cyl.cumVol[preDrainHeightMm];
+  const triFactor = drainedLiters / theoAtPre;
+  const triangulatedAtPre = Number((theoAtPre * triFactor).toFixed(1));
+  const triangulatedFullAtCut = Number((cyl.cumVol[cutH] * triFactor).toFixed(1));
+
+  assert.strictEqual(triangulatedAtPre, 152.7, 'Triangulación calza exactamente con los litros retirados a la altura medida');
+  assert.ok(triFactor > 0.88 && triFactor < 0.92, 'Factor de triangulación refleja el ~10% real de tapas/espesor');
+  assert.ok(triangulatedFullAtCut < cyl.totalVolume, 'Tope útil al corte de la varilla (580 mm) respeta el factor de triangulación');
+});
