@@ -5229,23 +5229,25 @@
     const tCfg = getActiveTank();
     const dataInput = document.getElementById('inputFieldData');
     const levelInput = document.getElementById('inputFieldLevel');
+    const freqInput = document.getElementById('inputFieldFreq');
     const litersInput = document.getElementById('inputFieldLiters');
 
-    const valData = dataInput && dataInput.value !== '' ? Number(dataInput.value) : null;
+    let valData = dataInput && dataInput.value !== '' ? Number(dataInput.value) : null;
     const valLevel = levelInput && levelInput.value !== '' ? Number(levelInput.value) : null;
+    const valFreq = freqInput && freqInput.value !== '' ? Number(freqInput.value) : null;
     const valLiters = litersInput && litersInput.value !== '' ? Number(litersInput.value) : null;
 
     if (!valLiters || valLiters <= 0) {
-      showToast('Por favor ingresa los litros reales marcados por el surtidor.');
+      showToast('Por favor ingresa los litros reales ingresados al estanque.');
       return;
     }
 
-    if (valData === null && valLevel === null) {
-      showToast('Ingresa al menos el Dato del Sensor (Data) o el Nivel medido (mm).');
+    if (valData === null && valLevel === null && valFreq === null) {
+      showToast('Ingresa al menos el Nivel del sensor (mm), el Dato crudo (0–5000) o la Frecuencia (Hz).');
       return;
     }
 
-    // 1. Desactivar temporalmente cualquier corrección posterior previa para medir contra la curva base (geometría + corte + triangulación)
+    // 1. Desactivar temporalmente cualquier corrección posterior previa para medir contra la curva base (geometría + corte + litros sacados)
     tCfg.fieldCorrection = { enabled: false };
     const baseCalc = computeStrappingForConfig(tCfg);
     const baseH = baseCalc.cutH || baseCalc.H;
@@ -5257,28 +5259,44 @@
     let factorVol = 1.0;
     let factorLevel = 1.0;
     let corrMaxLevel = baseH;
+    let oldVolAtRef = null;
 
     const dataMin = Number(state.sensor.dataMin != null ? state.sensor.dataMin : 0);
     const dataMax = Number(state.sensor.dataMax != null ? state.sensor.dataMax : 5000);
+    const freqEmpty = Number(tCfg.freqEmpty != null ? tCfg.freqEmpty : (state.sensor.freqEmpty != null ? state.sensor.freqEmpty : 15000));
+    const freqFull = Number(tCfg.freqFull != null ? tCfg.freqFull : (state.sensor.freqFull != null ? state.sensor.freqFull : 10000));
 
-    // Si se especificó el Dato del sensor (ej: 2523)
+    // Si no ingresó Dato crudo pero sí Frecuencia actual (Hz), derivar frac y Dato crudo con curva capacitiva 1/f
+    let fracFromSensor = null;
     if (valData !== null && valData >= dataMin && valData <= dataMax) {
-      const frac = (valData - dataMin) / (dataMax - dataMin);
-      const baseLevelAtData = frac * baseH;
-      const baseVolAtData = getRawVolumeAtHeight(Math.min(tankH, baseLevelAtData), cumVol, tankH) * triFactor;
+      fracFromSensor = (valData - dataMin) / (dataMax - dataMin);
+    } else if (valFreq !== null && valFreq > 0 && freqEmpty > 0 && freqFull > 0 && freqEmpty !== freqFull) {
+      const invEmpty = 1 / freqEmpty;
+      const invFull = 1 / freqFull;
+      const invNow = 1 / valFreq;
+      const rawFrac = (invNow - invEmpty) / (invFull - invEmpty);
+      fracFromSensor = Math.max(0.005, Math.min(1.0, rawFrac));
+      valData = Math.round(dataMin + fracFromSensor * (dataMax - dataMin));
+    }
 
-      if (baseVolAtData > 0) {
-        factorVol = valLiters / baseVolAtData;
+    if (fracFromSensor !== null && fracFromSensor > 0) {
+      const baseLevelAtSensor = fracFromSensor * baseH;
+      const baseVolAtSensor = getRawVolumeAtHeight(Math.min(tankH, baseLevelAtSensor), cumVol, tankH) * triFactor;
+      oldVolAtRef = baseVolAtSensor;
+
+      if (baseVolAtSensor > 0) {
+        factorVol = valLiters / baseVolAtSensor;
       }
 
-      // Si además se midió el nivel físico real con varilla (ej: 295 mm vs los 319 mm teóricos)
-      if (valLevel !== null && valLevel > 0 && baseLevelAtData > 0) {
-        factorLevel = valLevel / baseLevelAtData;
+      // Alinear también la columna Level (mm) si el técnico ingresó el nivel en mm que reporta el sensor
+      if (valLevel !== null && valLevel > 0 && baseLevelAtSensor > 0) {
+        factorLevel = valLevel / baseLevelAtSensor;
         corrMaxLevel = Math.max(10, Math.round(baseH * factorLevel));
       }
     } else if (valLevel !== null && valLevel > 0) {
-      // Si solo se ingresó nivel en mm (ej: 360 mm) y litros (172 L)
+      // Solo se ingresó el nivel en mm del sensor + litros reales ingresados
       const baseVolAtLevel = getRawVolumeAtHeight(Math.min(tankH, valLevel), cumVol, tankH) * triFactor;
+      oldVolAtRef = baseVolAtLevel;
       if (baseVolAtLevel > 0) {
         factorVol = valLiters / baseVolAtLevel;
       }
@@ -5289,14 +5307,17 @@
     const sign = factorVol >= 1 ? '+' : '';
     const refParts = [];
     if (valData !== null) refParts.push(`Dato ${valData}`);
+    if (valFreq !== null && valFreq > 0) refParts.push(`${valFreq} Hz`);
     if (valLevel !== null && valLevel > 0) refParts.push(`${valLevel} mm`);
-    const refStr = refParts.length ? ` (${refParts.join(' / ')} = ${valLiters} L)` : '';
-    const summary = `✓ Tabla triangulada${refStr}: Factor ${factorVol.toFixed(4)} (${sign}${pctDif}%) • Tope: ${corrMaxVol} L / ${corrMaxLevel} mm`;
+    const refStr = refParts.length ? ` (${refParts.join(' • ')})` : '';
+    const beforeStr = oldVolAtRef != null ? `Antes ${oldVolAtRef.toFixed(1)} L → ` : '';
+    const summary = `✓ Tabla triangulada${refStr}: ${beforeStr}${valLiters} L (${sign}${pctDif}%) • Nuevo tope: ${corrMaxVol} L / ${corrMaxLevel} mm`;
 
     tCfg.fieldCorrection = {
       enabled: true,
       inputData: valData,
       inputLevel: valLevel,
+      inputFreq: valFreq,
       inputLiters: valLiters,
       factorVol: factorVol,
       factorLevel: factorLevel,
@@ -5306,7 +5327,7 @@
     };
 
     updateAllUI();
-    showToast(`Ajuste de terreno aplicado con éxito (${sign}${pctDif}%).`);
+    showToast(`Triangulación aplicada (${sign}${pctDif}%): tabla recalculada.`);
   }
 
   function resetFieldCorrection() {
@@ -5315,6 +5336,7 @@
       enabled: false,
       inputData: null,
       inputLevel: null,
+      inputFreq: null,
       inputLiters: null,
       factorVol: 1.0,
       factorLevel: 1.0,
@@ -5340,6 +5362,7 @@
     const summaryText = document.getElementById('fieldCorrectionSummaryText');
     const inputData = document.getElementById('inputFieldData');
     const inputLevel = document.getElementById('inputFieldLevel');
+    const inputFreq = document.getElementById('inputFieldFreq');
     const inputLiters = document.getElementById('inputFieldLiters');
 
     const corr = tCfg && tCfg.fieldCorrection;
@@ -5348,11 +5371,13 @@
       if (summaryText) summaryText.innerText = corr.summary || '✓ Corrección de campo activa';
       if (inputData && corr.inputData != null) inputData.value = corr.inputData;
       if (inputLevel && corr.inputLevel != null) inputLevel.value = corr.inputLevel;
+      if (inputFreq && corr.inputFreq != null) inputFreq.value = corr.inputFreq;
       if (inputLiters && corr.inputLiters != null) inputLiters.value = corr.inputLiters;
     } else {
       if (banner) banner.style.display = 'none';
       if (inputData) inputData.value = '';
       if (inputLevel) inputLevel.value = '';
+      if (inputFreq) inputFreq.value = '';
       if (inputLiters) inputLiters.value = '';
     }
   }
