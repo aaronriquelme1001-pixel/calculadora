@@ -353,47 +353,50 @@
         const effL = Math.max(0, L - dy_f - dy_b);
         let area = effW * effL;
 
-        // Radios de las bajadas de esquinas (aristas verticales)
+        // Radios de las bajadas de esquinas (aristas verticales), acotados al ancho/largo real del corte z
+        // para no restar área de esquina mayor que el corte estrecho cerca del piso/techo curvo.
         const rvGlobal = Number(tCfg.r_vert) || 0;
-        const rv_fi = Math.max(0, Math.min(W / 2, L / 2, (Number(tCfg.r_vert_fi) || rvGlobal) - t));
-        const rv_fd = Math.max(0, Math.min(W / 2, L / 2, (Number(tCfg.r_vert_fd) || rvGlobal) - t));
-        const rv_pi = Math.max(0, Math.min(W / 2, L / 2, (Number(tCfg.r_vert_pi) || rvGlobal) - t));
-        const rv_pd = Math.max(0, Math.min(W / 2, L / 2, (Number(tCfg.r_vert_pd) || rvGlobal) - t));
+        const maxRv = Math.min(effW / 2, effL / 2);
+        const rv_fi = Math.max(0, Math.min(maxRv, (Number(tCfg.r_vert_fi) || rvGlobal) - t));
+        const rv_fd = Math.max(0, Math.min(maxRv, (Number(tCfg.r_vert_fd) || rvGlobal) - t));
+        const rv_pi = Math.max(0, Math.min(maxRv, (Number(tCfg.r_vert_pi) || rvGlobal) - t));
+        const rv_pd = Math.max(0, Math.min(maxRv, (Number(tCfg.r_vert_pd) || rvGlobal) - t));
 
         const cornerLostVert = (1 - Math.PI / 4) * (rv_fi * rv_fi + rv_fd * rv_fd + rv_pi * rv_pi + rv_pd * rv_pd);
         area = Math.max(0, area - cornerLostVert);
 
         // Descuento de Texturas, Canales y Chaflán de Chasis (Estanques Plásticos)
-        if (tCfg.hasRecovecos) {
+        if (tCfg.hasRecovecos && area > 0) {
           const depthScale = (Number(tCfg.texturaLevel) || 50) / 50;
+          const baseSliceArea = area;
 
           // 1. Canales de las 2 cinchas / zunchos (hundidos en la pared)
-          const cinchasW = 70;
-          const cinchasD = (Number(tCfg.cinchasDepth) || 22) * depthScale;
+          const cinchasW = Math.min(70, effL * 0.15);
+          const cinchasD = Math.min(effW * 0.15, (Number(tCfg.cinchasDepth) || 22) * depthScale);
           const cinchasLoss = 2 * cinchasW * (2 * cinchasD);
-          area = Math.max(0, area - cinchasLoss);
+          area = Math.max(baseSliceArea * 0.15, area - cinchasLoss);
 
           // 2. Nicho empotrado de la boca de llenado (cerca del techo)
           if (z > (H - 85)) {
-            const neckAreaLoss = 180 * (26 * depthScale);
-            area = Math.max(0, area - neckAreaLoss);
+            const neckAreaLoss = Math.min(effL * 0.25, 180) * Math.min(effW * 0.15, 26 * depthScale);
+            area = Math.max(baseSliceArea * 0.15, area - neckAreaLoss);
           }
 
           // 3. Nervadura perimetral de refuerzo de rotomoldeo (a media altura)
           if (Math.abs(z - H / 2) < 45) {
-            const ribAreaLoss = 2 * (9 * depthScale) * L;
-            area = Math.max(0, area - ribAreaLoss);
+            const ribAreaLoss = 2 * Math.min(effW * 0.08, 9 * depthScale) * effL;
+            area = Math.max(baseSliceArea * 0.15, area - ribAreaLoss);
           }
 
           // 4. Chaflán / Bisel Inferior de Chasis (Corte en diagonal para despeje de larguero de camión)
           if (tCfg.recovecoEnabled !== false) {
-            const recW = Math.min(W * 0.75, Math.max(0, Number(tCfg.recovecoWidth) || 0));
+            const recW = Math.min(effW * 0.75, Math.max(0, Number(tCfg.recovecoWidth) || 0));
             const recH = Math.min(H * 0.85, Math.max(0, Number(tCfg.recovecoHeight) || 0));
             if (recW > 0 && recH > 0 && z < recH) {
               const u = z / recH;
               const stepW = Math.round(recW * 0.22);
               const cutW = recW * (1 - u) + stepW * u;
-              area = Math.max(0, area - cutW * L);
+              area = Math.max(baseSliceArea * 0.15, area - cutW * effL);
             }
           }
         }
@@ -5678,12 +5681,13 @@
   }
 
   function applyTextura() {
-    const lvl = Number(state.tank.texturaLevel) || 50;
+    const activeT = getActiveTank();
+    const lvl = Number(activeT.texturaLevel) || 50;
     const f = 0.5 + (lvl - 10) * (1.0 / 80);
 
-    state.tank.cinchasCount = 2; // Asumiendo siempre 2 cintas estándar
-    state.tank.cinchasWidth = 70;
-    state.tank.cinchasDepth = Math.round(25 * f);
+    activeT.cinchasCount = 2; // Asumiendo siempre 2 cintas estándar
+    activeT.cinchasWidth = 70;
+    activeT.cinchasDepth = Math.round(25 * f);
 
     const lbl = document.getElementById('lblTexturaLevel');
     if (lbl) {

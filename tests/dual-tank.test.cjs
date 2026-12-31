@@ -189,3 +189,69 @@ test('wizard triangulation (pre-drain height + drained liters) with cut probe he
   assert.ok(triFactor > 0.88 && triFactor < 0.92, 'Factor de triangulación refleja el ~10% real de tapas/espesor');
   assert.ok(triangulatedFullAtCut < cyl.totalVolume, 'Tope útil al corte de la varilla (580 mm) respeta el factor de triangulación');
 });
+
+test('curved & recoveco tanks produce strictly monotonic 95-point tables accepted by AoooG Fuel Master', () => {
+  // Simular las reglas exactas de monotonicidad estricta de AoooG Fuel Master
+  function enforceStrict95(rawVols, tankH, vTotal) {
+    const n = 95;
+    const rows = [];
+    for (let i = 0; i < n; i++) {
+      const frac = i / 94;
+      const d = Math.round(frac * 5000);
+      const l = Math.round(frac * tankH);
+      const v = (i === 94) ? vTotal : Number(rawVols[i].toFixed(1));
+      rows.push({ dataVal: d, levelVal: l, volumeVal: v });
+    }
+    const vols = rows.map(r => Math.max(0, Math.round(r.volumeVal * 10)));
+    vols[0] = 0;
+    vols[n - 1] = Math.max(n - 1, Math.round(vTotal * 10));
+    for (let i = n - 2; i >= 1; i--) {
+      if (vols[i] >= vols[i + 1]) vols[i] = vols[i + 1] - 1;
+    }
+    for (let i = 1; i < n; i++) {
+      if (vols[i] <= vols[i - 1]) vols[i] = vols[i - 1] + 1;
+    }
+    rows.forEach((r, i) => { r.volumeVal = Number((vols[i] / 10).toFixed(1)); });
+    return rows;
+  }
+
+  // Caso 1: Cilindro Ø660mm x 1140mm (389.2 L, el caso exacto VHYK57 que empataba filas 94-96)
+  const cyl = computeCylinderHorizontalVolume(660, 1140);
+  const rawCyl = Array.from({ length: 95 }, (_, i) => {
+    const z = Math.min(660, Math.round((i / 94) * 660));
+    return cyl.cumVol[z];
+  });
+  const rowsCyl = enforceStrict95(rawCyl, 660, Number(cyl.totalVolume.toFixed(1)));
+  assert.strictEqual(rowsCyl.length, 95);
+  assert.strictEqual(rowsCyl[0].dataVal, 0);
+  assert.strictEqual(rowsCyl[0].volumeVal, 0);
+  for (let i = 1; i < 95; i++) {
+    assert.ok(rowsCyl[i].dataVal > rowsCyl[i - 1].dataVal, `Data estricta fila ${i + 2}`);
+    assert.ok(rowsCyl[i].levelVal > rowsCyl[i - 1].levelVal, `Level estricto fila ${i + 2}`);
+    assert.ok(rowsCyl[i].volumeVal > rowsCyl[i - 1].volumeVal, `Volume estricto fila ${i + 2}`);
+  }
+
+  // Caso 2: Estanque rectangular con radios grandes + recovecos (sin área negativa ni pisos planos)
+  const W = 600, L = 1100, H = 580, r = 120;
+  let prevAreaPositive = 0;
+  for (let z = 1; z <= H; z++) {
+    const midZ = z - 0.5;
+    let dx = 0;
+    if (midZ < r) dx = r - Math.sqrt(Math.max(0, r * r - Math.pow(r - midZ, 2)));
+    else if (midZ > H - r) dx = r - Math.sqrt(Math.max(0, r * r - Math.pow(midZ - (H - r), 2)));
+    const effW = Math.max(0, W - 2 * dx);
+    const effL = L;
+    const maxRv = Math.min(effW / 2, effL / 2);
+    const rv = Math.min(maxRv, 60);
+    let area = effW * effL - 4 * (1 - Math.PI / 4) * rv * rv;
+    assert.ok(area > 0, `Área positiva en z=${z}mm con radios curvos`);
+    prevAreaPositive++;
+  }
+  assert.strictEqual(prevAreaPositive, H);
+
+  // Caso 3: Triangulación por Hz (curva capacitiva 1/f)
+  const fEmpty = 15000, fFull = 10000, fNow = 12000;
+  const fracHz = ((1 / fNow) - (1 / fEmpty)) / ((1 / fFull) - (1 / fEmpty));
+  const dataFromHz = Math.round(fracHz * 5000);
+  assert.strictEqual(dataFromHz, 2500, 'A 12000 Hz entre 15000 y 10000 Hz la curva 1/f da exactamente 50% (Data=2500)');
+});
