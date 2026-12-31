@@ -5371,10 +5371,11 @@
   // ==========================================================================
 
   function goToWizardStep(stepNum) {
-    const clamped = Math.max(1, Math.min(5, Number(stepNum) || 1));
+    const TOTAL_STEPS = 7;
+    const clamped = Math.max(1, Math.min(TOTAL_STEPS, Number(stepNum) || 1));
 
-    // Si avanza al Paso 5 y dejó escritos mm + litros retirados sin apretar "Calcular Triangulación", triangular automáticamente
-    if (clamped === 5) {
+    // Si avanza al Paso 7 (Tabla) y dejó escritos mm con regla + litros sacados sin apretar "Calcular Ajuste", triangular automáticamente
+    if (clamped === 7) {
       const tCfg = getActiveTank();
       const hInput = document.getElementById('triPreDrainHeightMm');
       const lInput = document.getElementById('triDrainedLiters');
@@ -5392,7 +5393,7 @@
     }
 
     state.wizardStep = clamped;
-    document.body.classList.toggle('wizard-step-3', clamped === 2);
+    document.body.classList.toggle('wizard-step-3', clamped === 4);
 
     document.querySelectorAll('.wizard-pane').forEach(pane => {
       const pStep = Number(pane.dataset.step);
@@ -5404,13 +5405,13 @@
     const progressFill = document.getElementById('wizardProgressFill');
 
     if (btnPrev) btnPrev.disabled = (clamped <= 1);
-    if (lblPill) lblPill.innerText = `Paso ${clamped} de 5`;
-    if (progressFill) progressFill.style.width = `${(clamped / 5) * 100}%`;
+    if (lblPill) lblPill.innerText = `Paso ${clamped} de ${TOTAL_STEPS}`;
+    if (progressFill) progressFill.style.width = `${(clamped / TOTAL_STEPS) * 100}%`;
 
     updateAllUI();
 
-    // En Paso 2 el visor 2D/3D se vuelve visible al hacer scroll: asegurar tamaño exacto del canvas
-    if (clamped === 2) {
+    // En Paso 4 (Medidas del Estanque) el visor 2D/3D se vuelve visible al hacer scroll: asegurar tamaño exacto del canvas
+    if (clamped === 4) {
       requestAnimationFrame(() => {
         resizeCadCanvas();
         window.dispatchEvent(new Event('resize'));
@@ -5480,6 +5481,8 @@
     const activeLabel = state.isDualTank
       ? `Estanque ${state.activeTank} (${state.activeTank === 2 ? sn2Label : sn1Label})`
       : sn1Label;
+    setText('lblStepRulerTankTag', activeLabel);
+    setText('lblStepCutTankTag', activeLabel);
     setText('lblStep2TankTag', activeLabel);
     setText('lblStep4TankTag', activeLabel);
 

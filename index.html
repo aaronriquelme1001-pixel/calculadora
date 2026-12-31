@@ -290,16 +290,16 @@
         <div class="wizard-sheet-card">
           <div class="wizard-handle"></div>
 
-          <!-- CABECERA SUPERIOR: VOLVER + PÍLDORA PASO X DE 5 -->
+          <!-- CABECERA SUPERIOR: VOLVER + PÍLDORA PASO X DE 7 -->
           <div class="wizard-topbar">
             <button type="button" id="btnWizardPrev" class="wizard-back-btn" title="Paso anterior" disabled>←</button>
-            <span id="lblWizardStepPill" class="wizard-step-pill">Paso 1 de 5</span>
+            <span id="lblWizardStepPill" class="wizard-step-pill">Paso 1 de 7</span>
             <span style="width: 36px;"></span>
           </div>
 
           <!-- BARRA DE PROGRESO LINEAL -->
           <div class="wizard-progress-track">
-            <div id="wizardProgressFill" class="wizard-progress-fill" style="width: 20%;"></div>
+            <div id="wizardProgressFill" class="wizard-progress-fill" style="width: 14%;"></div>
           </div>
 
           <!-- PESTAÑAS DE ESTANQUES (VISIBLE SOLO EN MODO DOBLE) -->
@@ -364,32 +364,68 @@
             </div>
 
             <button type="button" class="sheet-cta-btn" data-wizard-goto="2">
-              Continuar a Medidas →
+              Continuar →
             </button>
           </div>
 
           <!-- =============================================================== -->
-          <!-- PASO 2: REGLA, VARILLA CORTADA Y MEDIDAS DEL ESTANQUE           -->
+          <!-- PASO 2: ALTURA DE COMBUSTIBLE MEDIDO CON LA REGLA               -->
           <!-- =============================================================== -->
           <div class="wizard-pane" id="wizardPane2" data-step="2">
-            <div class="wizard-hero" style="margin-bottom: 14px;">
-              <h2>Regla, varilla y medidas del estanque</h2>
-              <p>Registra la altura con regla, largo de varilla cortada y medidas del estanque</p>
-              <span id="lblActiveTankTag" style="display: inline-block; margin-top: 6px; font-size: 0.72rem; font-weight: 800; color: #1d4ed8; background: #eff6ff; padding: 3px 10px; border-radius: 999px;">
+            <div class="wizard-hero">
+              <h2>Combustible medido con regla</h2>
+              <p>Mide con la regla la altura actual de combustible antes de vaciar el estanque</p>
+              <span id="lblStepRulerTankTag" style="display: inline-block; margin-top: 6px; font-size: 0.72rem; font-weight: 800; color: #1d4ed8; background: #eff6ff; padding: 3px 10px; border-radius: 999px;">
                 Estanque 1
               </span>
             </div>
 
-            <!-- Mediciones en terreno: Regla + Varilla cortada -->
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px;">
-              <div class="sheet-field" style="margin-bottom: 0; border-color: #93c5fd; background: #eff6ff;">
-                <label for="triPreDrainHeightMm" style="color: #1d4ed8;">Combustible con regla (mm)</label>
-                <input type="number" id="triPreDrainHeightMm" placeholder="Ej: 360" min="0" step="1">
-              </div>
-              <div class="sheet-field" style="margin-bottom: 0;">
-                <label for="sensorCutHeightMm">Altura varilla cortada (mm)</label>
-                <input type="number" id="sensorCutHeightMm" placeholder="Ej: 560" min="0" step="1">
-              </div>
+            <div class="sheet-field" style="border-color: #93c5fd; background: #eff6ff;">
+              <label for="triPreDrainHeightMm" style="color: #1d4ed8;">Altura de combustible con regla (mm)</label>
+              <input type="number" id="triPreDrainHeightMm" placeholder="Ej: 360" min="0" step="1">
+            </div>
+
+            <div style="font-size: 0.74rem; color: #64748b; text-align: center; margin-bottom: 12px;">
+              Si el estanque está vacío, deja en blanco y continúa.
+            </div>
+
+            <button type="button" class="sheet-cta-btn" data-wizard-goto="3">
+              Continuar a Varilla →
+            </button>
+          </div>
+
+          <!-- =============================================================== -->
+          <!-- PASO 3: ALTURA DE LA VARILLA CORTADA                            -->
+          <!-- =============================================================== -->
+          <div class="wizard-pane" id="wizardPane3" data-step="3">
+            <div class="wizard-hero">
+              <h2>Altura de varilla cortada</h2>
+              <p>Ingresa el largo real del sensor después de cortarlo a la medida del estanque</p>
+              <span id="lblStepCutTankTag" style="display: inline-block; margin-top: 6px; font-size: 0.72rem; font-weight: 800; color: #1d4ed8; background: #eff6ff; padding: 3px 10px; border-radius: 999px;">
+                Sensor 1
+              </span>
+            </div>
+
+            <div class="sheet-field">
+              <label for="sensorCutHeightMm">Altura de la varilla cortada (mm)</label>
+              <input type="number" id="sensorCutHeightMm" placeholder="Ej: 560 (vacío = alto del tanque)" min="0" step="1">
+            </div>
+
+            <button type="button" class="sheet-cta-btn" data-wizard-goto="4">
+              Continuar a Medidas del Estanque →
+            </button>
+          </div>
+
+          <!-- =============================================================== -->
+          <!-- PASO 4: FORMA Y MEDIDAS DEL ESTANQUE + VISOR EN VIVO            -->
+          <!-- =============================================================== -->
+          <div class="wizard-pane" id="wizardPane4" data-step="4">
+            <div class="wizard-hero" style="margin-bottom: 14px;">
+              <h2>Medidas del estanque</h2>
+              <p>Elige la forma, ingresa las medidas y baja para ver el diseño y litros en vivo</p>
+              <span id="lblActiveTankTag" style="display: inline-block; margin-top: 6px; font-size: 0.72rem; font-weight: 800; color: #1d4ed8; background: #eff6ff; padding: 3px 10px; border-radius: 999px;">
+                Estanque 1
+              </span>
             </div>
 
             <!-- Forma Geométrica -->
@@ -611,15 +647,15 @@
               </div>
             </div>
 
-            <button type="button" class="sheet-cta-btn" data-wizard-goto="3">
+            <button type="button" class="sheet-cta-btn" data-wizard-goto="5">
               Continuar a Hz de Varilla →
             </button>
           </div>
 
           <!-- =============================================================== -->
-          <!-- PASO 3: HZ LLENO Y VACÍO DE LA VARILLA YA CORTADA               -->
+          <!-- PASO 5: HZ LLENO Y VACÍO DE LA VARILLA YA CORTADA               -->
           <!-- =============================================================== -->
-          <div class="wizard-pane" id="wizardPane3" data-step="3">
+          <div class="wizard-pane" id="wizardPane5" data-step="5">
             <div class="wizard-hero">
               <h2>Hz de la varilla cortada</h2>
               <p>Ingresa la frecuencia en vacío (0%) y lleno (100%) de la varilla ya cortada</p>
@@ -643,15 +679,15 @@
               <span id="lblDeltaFreq" style="font-size: 0.74rem; font-weight: 800; background: #dcfce7; color: #15803d; padding: 3px 12px; border-radius: 999px;">Δ 5.000 Hz</span>
             </div>
 
-            <button type="button" class="sheet-cta-btn" data-wizard-goto="4">
+            <button type="button" class="sheet-cta-btn" data-wizard-goto="6">
               Continuar a Litros Sacados →
             </button>
           </div>
 
           <!-- =============================================================== -->
-          <!-- PASO 4: LITROS REALES SACADOS DEL ESTANQUE                      -->
+          <!-- PASO 6: LITROS REALES SACADOS DEL ESTANQUE                      -->
           <!-- =============================================================== -->
-          <div class="wizard-pane" id="wizardPane4" data-step="4">
+          <div class="wizard-pane" id="wizardPane6" data-step="6">
             <div class="wizard-hero">
               <h2>Litros reales sacados</h2>
               <p>Ingresa los litros reales retirados del estanque para ajustar el volumen</p>
@@ -688,15 +724,15 @@
               Si el estanque estaba vacío, puedes continuar directo para generar la tabla.
             </div>
 
-            <button type="button" class="sheet-cta-btn" data-wizard-goto="5">
+            <button type="button" class="sheet-cta-btn" data-wizard-goto="7">
               Generar Tabla →
             </button>
           </div>
 
           <!-- =============================================================== -->
-          <!-- PASO 5: SOLO DESCARGA, NOMBRE EDITABLE Y RECALIBRACIÓN          -->
+          <!-- PASO 7: TABLA GENERADA, DESCARGA Y CORRECCIÓN / TRIANGULACIÓN   -->
           <!-- =============================================================== -->
-          <div class="wizard-pane" id="wizardPane5" data-step="5">
+          <div class="wizard-pane" id="wizardPane7" data-step="7">
             <div class="wizard-hero" style="margin-bottom: 16px;">
               <h2>¡Calibración lista!</h2>
               <p>Edita el nombre del archivo si lo deseas, descarga o recalibra puntos</p>
