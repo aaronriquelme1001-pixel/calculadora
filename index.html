@@ -354,67 +354,42 @@
             </div>
 
             <div class="sheet-field">
-              <label for="sensorSn1">N° de Serie (SN) — Sensor 1</label>
+              <label for="sensorSn1">Nombre / N° de Serie (SN) — Sensor 1</label>
               <input type="text" id="sensorSn1" placeholder="Ej: 774 o 20250412" autocomplete="off">
             </div>
 
             <div class="sheet-field" id="wrapSensorSn2" style="display: none; background: #eff6ff; border-color: #bfdbfe;">
-              <label for="sensorSn2" style="color: #1d4ed8;">N° de Serie (SN) — Sensor 2 (Doble Estanque)</label>
+              <label for="sensorSn2" style="color: #1d4ed8;">Nombre / N° de Serie (SN) — Sensor 2 (Doble Estanque)</label>
               <input type="text" id="sensorSn2" placeholder="Ej: 775 o 20250413" autocomplete="off">
             </div>
 
             <button type="button" class="sheet-cta-btn" data-wizard-goto="2">
-              Continuar →
-            </button>
-          </div>
-
-          <!-- =============================================================== -->
-          <!-- PASO 2: NIVELES DE HZ (VACÍO/LLENO) Y ALTURA DE SENSOR CORTADO  -->
-          <!-- =============================================================== -->
-          <div class="wizard-pane" id="wizardPane2" data-step="2">
-            <div class="wizard-hero">
-              <h2>Configura el sensor</h2>
-              <p>Ingresa los Hz en vacío/lleno y el largo real de la varilla cortada</p>
-              <span id="lblStep2TankTag" style="display: inline-block; margin-top: 6px; font-size: 0.72rem; font-weight: 800; color: #1d4ed8; background: #eff6ff; padding: 3px 10px; border-radius: 999px;">
-                Sensor 1
-              </span>
-            </div>
-
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-              <div class="sheet-field">
-                <label for="sensorFreqEmpty">Vacío 0% (Hz)</label>
-                <input type="number" id="sensorFreqEmpty" value="15000" min="0" step="1">
-              </div>
-              <div class="sheet-field">
-                <label for="sensorFreqFull">Lleno 100% (Hz)</label>
-                <input type="number" id="sensorFreqFull" value="10000" min="0" step="1">
-              </div>
-            </div>
-
-            <div style="text-align: center; margin: -4px 0 12px;">
-              <span id="lblDeltaFreq" style="font-size: 0.74rem; font-weight: 800; background: #dcfce7; color: #15803d; padding: 3px 12px; border-radius: 999px;">Δ 5.000 Hz</span>
-            </div>
-
-            <div class="sheet-field">
-              <label for="sensorCutHeightMm">Altura del sensor después de cortado (mm)</label>
-              <input type="number" id="sensorCutHeightMm" placeholder="Ej: 560 (vacío = alto del tanque)" min="0" step="1">
-            </div>
-
-            <button type="button" class="sheet-cta-btn" data-wizard-goto="3">
               Continuar a Medidas →
             </button>
           </div>
 
           <!-- =============================================================== -->
-          <!-- PASO 3: FORMA, MEDIDAS + VISOR EN VIVO AL HACER SCROLL          -->
+          <!-- PASO 2: REGLA, VARILLA CORTADA Y MEDIDAS DEL ESTANQUE           -->
           <!-- =============================================================== -->
-          <div class="wizard-pane" id="wizardPane3" data-step="3">
+          <div class="wizard-pane" id="wizardPane2" data-step="2">
             <div class="wizard-hero" style="margin-bottom: 14px;">
-              <h2>Forma y medidas del estanque</h2>
-              <p>Ajusta medidas o radios y baja para ver el diseño y litros al instante</p>
+              <h2>Regla, varilla y medidas del estanque</h2>
+              <p>Registra la altura con regla, largo de varilla cortada y medidas del estanque</p>
               <span id="lblActiveTankTag" style="display: inline-block; margin-top: 6px; font-size: 0.72rem; font-weight: 800; color: #1d4ed8; background: #eff6ff; padding: 3px 10px; border-radius: 999px;">
                 Estanque 1
               </span>
+            </div>
+
+            <!-- Mediciones en terreno: Regla + Varilla cortada -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px;">
+              <div class="sheet-field" style="margin-bottom: 0; border-color: #93c5fd; background: #eff6ff;">
+                <label for="triPreDrainHeightMm" style="color: #1d4ed8;">Combustible con regla (mm)</label>
+                <input type="number" id="triPreDrainHeightMm" placeholder="Ej: 360" min="0" step="1">
+              </div>
+              <div class="sheet-field" style="margin-bottom: 0;">
+                <label for="sensorCutHeightMm">Altura varilla cortada (mm)</label>
+                <input type="number" id="sensorCutHeightMm" placeholder="Ej: 560" min="0" step="1">
+              </div>
             </div>
 
             <!-- Forma Geométrica -->
@@ -636,36 +611,68 @@
               </div>
             </div>
 
-            <button type="button" class="sheet-cta-btn" data-wizard-goto="4">
-              Continuar a Triangulación →
+            <button type="button" class="sheet-cta-btn" data-wizard-goto="3">
+              Continuar a Hz de Varilla →
             </button>
           </div>
 
           <!-- =============================================================== -->
-          <!-- PASO 4: TRIANGULACIÓN INICIAL (ALTURA ANTES DE RETIRAR + LITROS)-->
+          <!-- PASO 3: HZ LLENO Y VACÍO DE LA VARILLA YA CORTADA               -->
+          <!-- =============================================================== -->
+          <div class="wizard-pane" id="wizardPane3" data-step="3">
+            <div class="wizard-hero">
+              <h2>Hz de la varilla cortada</h2>
+              <p>Ingresa la frecuencia en vacío (0%) y lleno (100%) de la varilla ya cortada</p>
+              <span id="lblStep2TankTag" style="display: inline-block; margin-top: 6px; font-size: 0.72rem; font-weight: 800; color: #1d4ed8; background: #eff6ff; padding: 3px 10px; border-radius: 999px;">
+                Sensor 1
+              </span>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+              <div class="sheet-field">
+                <label for="sensorFreqEmpty">Vacío 0% (Hz)</label>
+                <input type="number" id="sensorFreqEmpty" value="15000" min="0" step="1">
+              </div>
+              <div class="sheet-field">
+                <label for="sensorFreqFull">Lleno 100% (Hz)</label>
+                <input type="number" id="sensorFreqFull" value="10000" min="0" step="1">
+              </div>
+            </div>
+
+            <div style="text-align: center; margin: -4px 0 16px;">
+              <span id="lblDeltaFreq" style="font-size: 0.74rem; font-weight: 800; background: #dcfce7; color: #15803d; padding: 3px 12px; border-radius: 999px;">Δ 5.000 Hz</span>
+            </div>
+
+            <button type="button" class="sheet-cta-btn" data-wizard-goto="4">
+              Continuar a Litros Sacados →
+            </button>
+          </div>
+
+          <!-- =============================================================== -->
+          <!-- PASO 4: LITROS REALES SACADOS DEL ESTANQUE                      -->
           <!-- =============================================================== -->
           <div class="wizard-pane" id="wizardPane4" data-step="4">
             <div class="wizard-hero">
-              <h2>Triangulación inicial</h2>
-              <p>Cruza la geometría con el combustible retirado antes de poner la varilla</p>
+              <h2>Litros reales sacados</h2>
+              <p>Ingresa los litros reales retirados del estanque para ajustar el volumen</p>
               <span id="lblStep4TankTag" style="display: inline-block; margin-top: 6px; font-size: 0.72rem; font-weight: 800; color: #1d4ed8; background: #eff6ff; padding: 3px 10px; border-radius: 999px;">
                 Sensor 1
               </span>
             </div>
 
-            <div class="sheet-field">
-              <label for="triPreDrainHeightMm">Altura en mm de combustible antes de retirarlo</label>
-              <input type="number" id="triPreDrainHeightMm" placeholder="Ej: 360" min="0" step="1">
+            <div id="lblStep4RulerSummary" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; font-size: 0.78rem; color: #334155; display: flex; justify-content: space-between; align-items: center;">
+              <span>Altura medida con regla (Paso 2):</span>
+              <strong id="lblStep4RulerValue" style="color: #1d4ed8;">Sin ingresar</strong>
             </div>
 
             <div class="sheet-field">
-              <label for="triDrainedLiters">Litros reales retirados del estanque (L)</label>
+              <label for="triDrainedLiters">Litros reales sacados del estanque (L)</label>
               <input type="number" id="triDrainedLiters" placeholder="Ej: 172.0" min="0" step="0.1">
             </div>
 
             <div style="display: flex; gap: 8px; margin-bottom: 10px;">
               <button type="button" id="btnApplyTriangulation" class="btn" style="flex: 1; background: #eff6ff; color: #1d4ed8; font-weight: 800; font-size: 0.8rem; padding: 9px 10px; border-radius: 12px; border: 1.5px solid #93c5fd; cursor: pointer;">
-                ⚡ Calcular Triangulación
+                ⚡ Calcular Ajuste con Litros Sacados
               </button>
               <button type="button" id="btnResetTriangulation" class="btn" style="background: #f1f5f9; color: #64748b; font-weight: 700; font-size: 0.78rem; padding: 9px 12px; border-radius: 12px; border: 1px solid #cbd5e1; cursor: pointer;">
                 ↺ Limpiar
@@ -673,16 +680,16 @@
             </div>
 
             <div id="triangulationResultBox" style="display: none; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 12px; padding: 12px; font-size: 0.78rem; color: #065f46; line-height: 1.45; margin-bottom: 8px;">
-              <div style="font-weight: 800; margin-bottom: 3px;">✓ Triangulación Activa</div>
+              <div style="font-weight: 800; margin-bottom: 3px;">✓ Ajuste con Litros Sacados Activo</div>
               <div id="triangulationResultText"></div>
             </div>
 
             <div style="font-size: 0.74rem; color: #64748b; text-align: center; margin-top: 6px;">
-              Si el tanque estaba vacío, puedes continuar directo sin llenar estos campos.
+              Si el estanque estaba vacío, puedes continuar directo para generar la tabla.
             </div>
 
             <button type="button" class="sheet-cta-btn" data-wizard-goto="5">
-              Finalizar y Preparar Descarga →
+              Generar Tabla →
             </button>
           </div>
 
@@ -723,36 +730,36 @@
               <button type="button" id="btnCopyTable" class="btn btn-secondary" style="font-size: 0.76rem; padding: 6px 12px; border-radius: 10px;">Copiar Tabla</button>
             </div>
 
-            <!-- RECALIBRAR PUNTOS O LITROS (SI DESPUÉS DE LLENAR NO COINCIDE) -->
+            <!-- RECALIBRAR / TRIANGULAR CON SENSOR YA INSTALADO -->
             <div id="panelFieldRecalibration" class="step5-recal-card">
               <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap;">
                 <div style="font-weight: 800; color: #0f172a; font-size: 0.86rem;">
-                  ⛽ Recalibrar puntos o litros (tras llenar)
+                  ⛽ Triangulación y corrección (sensor instalado)
                 </div>
                 <span id="lblFieldTankBadge" style="font-size: 0.68rem; font-weight: 800; background: #eff6ff; color: #1d4ed8; padding: 3px 9px; border-radius: 999px;">
                   Sensor 1
                 </span>
               </div>
 
-              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-                <div class="sheet-field" style="margin-bottom: 8px; padding: 8px 10px; background: #ffffff; border-color: #e2e8f0;">
-                  <label for="inputFieldData">Dato Sensor (0–5000)</label>
-                  <input type="number" id="inputFieldData" placeholder="Ej: 2523" min="0" max="5000">
-                </div>
-                <div class="sheet-field" style="margin-bottom: 8px; padding: 8px 10px; background: #ffffff; border-color: #e2e8f0;">
-                  <label for="inputFieldLevel">Nivel Varilla (mm)</label>
-                  <input type="number" id="inputFieldLevel" placeholder="Ej: 295" min="0">
-                </div>
+              <div class="sheet-field" style="margin-bottom: 8px; padding: 8px 12px; background: #ffffff; border-color: #93c5fd;">
+                <label for="inputFieldLiters" style="color: #1d4ed8;">Litros reales puestos (L) *</label>
+                <input type="number" id="inputFieldLiters" placeholder="Ej: 172.0" step="0.1" min="0">
               </div>
 
-              <div class="sheet-field" style="margin-bottom: 10px; padding: 8px 12px; background: #ffffff; border-color: #93c5fd;">
-                <label for="inputFieldLiters" style="color: #1d4ed8;">Litros Reales Surtidor (L) *</label>
-                <input type="number" id="inputFieldLiters" placeholder="Ej: 172.0" step="0.1" min="0">
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;">
+                <div class="sheet-field" style="margin-bottom: 0; padding: 8px 10px; background: #ffffff; border-color: #e2e8f0;">
+                  <label for="inputFieldLevel">Medida con regla (mm)</label>
+                  <input type="number" id="inputFieldLevel" placeholder="Ej: 295" min="0">
+                </div>
+                <div class="sheet-field" style="margin-bottom: 0; padding: 8px 10px; background: #ffffff; border-color: #e2e8f0;">
+                  <label for="inputFieldData">Dato crudo sensor (0–5000)</label>
+                  <input type="number" id="inputFieldData" placeholder="Ej: 2523" min="0" max="5000">
+                </div>
               </div>
 
               <div style="display: flex; gap: 8px;">
                 <button type="button" id="btnApplyFieldCorrection" class="btn" style="flex: 1; background: #0a7cff; color: #ffffff; font-weight: 800; font-size: 0.8rem; padding: 10px; border-radius: 12px; border: none; cursor: pointer;">
-                  ✨ Aplicar Recalibración
+                  ✨ Aplicar Corrección y Triangulación
                 </button>
                 <button type="button" id="btnResetFieldCorrection" class="btn" style="background: #ffffff; color: #64748b; font-weight: 700; font-size: 0.78rem; padding: 10px 12px; border-radius: 12px; border: 1px solid #cbd5e1; cursor: pointer;">
                   ↺ Restablecer

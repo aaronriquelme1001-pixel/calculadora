@@ -680,6 +680,54 @@
       });
     }
 
+    // Garantizar monotonicidad estricta requerida por AoooG Fuel Master:
+    // Data[i] > Data[i-1] (0..5000), Level[i] > Level[i-1], Volume[i] > Volume[i-1] (paso >= 0.1 L).
+    // En estanques cilíndricos/ovalados los últimos puntos (filas 94-96) pueden redondear al mismo
+    // volumen a 1 decimal (ej. 389.2, 389.2, 389.2), lo que Fuel Master rechaza.
+    if (rows.length >= 2) {
+      const n = rows.length;
+
+      // 1. Data estrictamente creciente dentro de [0, 5000]
+      rows[0].dataVal = Math.max(0, Math.min(5000 - (n - 1), Math.round(Number(rows[0].dataVal) || 0)));
+      for (let i = 1; i < n; i++) {
+        const minAllowed = rows[i - 1].dataVal + 1;
+        const maxAllowed = 5000 - (n - 1 - i);
+        rows[i].dataVal = Math.max(minAllowed, Math.min(maxAllowed, Math.round(Number(rows[i].dataVal) || 0)));
+      }
+
+      // 2. Level estrictamente creciente
+      rows[0].levelVal = Math.max(0, Math.round(Number(rows[0].levelVal) || 0));
+      for (let i = 1; i < n; i++) {
+        rows[i].levelVal = Math.max(rows[i - 1].levelVal + 1, Math.round(Number(rows[i].levelVal) || 0));
+      }
+
+      // 3. Volume estrictamente creciente a 0.1 L (preservando 0.0 al inicio y V_total exacto al final)
+      const vols = rows.map(r => Math.max(0, Math.round((Number(r.volumeVal) || 0) * 10))); // décimas de litro
+      vols[0] = 0;
+      vols[n - 1] = Math.max(n - 1, Math.round((Number(V_total) || 0) * 10));
+      // Pasada hacia atrás: evita empates en el tope del estanque (filas 94, 95, 96)
+      for (let i = n - 2; i >= 1; i--) {
+        if (vols[i] >= vols[i + 1]) {
+          vols[i] = vols[i + 1] - 1;
+        }
+      }
+      // Pasada hacia adelante: evita empates en la base (filas 2, 3)
+      for (let i = 1; i < n; i++) {
+        if (vols[i] <= vols[i - 1]) {
+          vols[i] = vols[i - 1] + 1;
+        }
+      }
+
+      for (let i = 0; i < n; i++) {
+        const vFixed = Number((vols[i] / 10).toFixed(1));
+        rows[i].volumeVal = vFixed;
+        rows[i].data = rows[i].dataVal;
+        rows[i].level = rows[i].levelVal;
+        rows[i].volume = vFixed;
+        rows[i].pct = V_total > 0 ? Number(((vFixed / V_total) * 100).toFixed(1)) : 0;
+      }
+    }
+
     return rows;
   }
 
@@ -5344,7 +5392,7 @@
     }
 
     state.wizardStep = clamped;
-    document.body.classList.toggle('wizard-step-3', clamped === 3);
+    document.body.classList.toggle('wizard-step-3', clamped === 2);
 
     document.querySelectorAll('.wizard-pane').forEach(pane => {
       const pStep = Number(pane.dataset.step);
@@ -5361,8 +5409,8 @@
 
     updateAllUI();
 
-    // En Paso 3 el visor 2D/3D se vuelve visible al hacer scroll: asegurar tamaño exacto del canvas
-    if (clamped === 3) {
+    // En Paso 2 el visor 2D/3D se vuelve visible al hacer scroll: asegurar tamaño exacto del canvas
+    if (clamped === 2) {
       requestAnimationFrame(() => {
         resizeCadCanvas();
         window.dispatchEvent(new Event('resize'));
@@ -5435,8 +5483,12 @@
     setText('lblStep2TankTag', activeLabel);
     setText('lblStep4TankTag', activeLabel);
 
-    // Estado de triangulación en Paso 4
+    // Estado de triangulación en Paso 4 y resumen de altura medida con regla en Paso 2
     const tCfg = getActiveTank();
+    const rulerInput = document.getElementById('triPreDrainHeightMm');
+    const rulerMm = rulerInput && rulerInput.value !== '' ? Number(rulerInput.value) : (tCfg && tCfg.triangulation && tCfg.triangulation.preDrainHeightMm ? Number(tCfg.triangulation.preDrainHeightMm) : 0);
+    setText('lblStep4RulerValue', rulerMm > 0 ? `${rulerMm} mm` : 'Sin ingresar (tanque vacío)');
+
     const triBox = document.getElementById('triangulationResultBox');
     const triText = document.getElementById('triangulationResultText');
     const activeCalc = (state.isDualTank && state.activeTank === 2) ? state.calcCache.tank2 : state.calcCache.tank1;
