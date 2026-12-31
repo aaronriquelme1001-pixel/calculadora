@@ -5287,7 +5287,11 @@
     const corrMaxVol = Number((baseTotVol * factorVol).toFixed(1));
     const pctDif = ((factorVol - 1) * 100).toFixed(1);
     const sign = factorVol >= 1 ? '+' : '';
-    const summary = `✓ Recalibrado tras llenado: Factor = ${factorVol.toFixed(4)} (${sign}${pctDif}%) • Capacidad = ${corrMaxVol} L • Nivel = ${corrMaxLevel} mm`;
+    const refParts = [];
+    if (valData !== null) refParts.push(`Dato ${valData}`);
+    if (valLevel !== null && valLevel > 0) refParts.push(`${valLevel} mm`);
+    const refStr = refParts.length ? ` (${refParts.join(' / ')} = ${valLiters} L)` : '';
+    const summary = `✓ Tabla triangulada${refStr}: Factor ${factorVol.toFixed(4)} (${sign}${pctDif}%) • Tope: ${corrMaxVol} L / ${corrMaxLevel} mm`;
 
     tCfg.fieldCorrection = {
       enabled: true,
